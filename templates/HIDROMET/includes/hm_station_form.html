@@ -134,6 +134,14 @@
         {{ form.TimeSleep }}
       </div>
     </div>
+    <div class="col-12 col-sm-6">
+      <div class="input-group input-group-outline {% if filled %}is-filled{% endif %} mb-1">
+        <label class="form-label">N° celular del chip (opcional)</label>
+        {{ form.SimPhone }}
+      </div>
+      <p class="text-secondary text-xs mb-2">Solo si la estación se comunica por chip celular. Ej.: +51 987 654 321</p>
+      {% if form.SimPhone.errors %}<p class="text-danger text-xs mt-n1 mb-2">{{ form.SimPhone.errors.0 }}</p>{% endif %}
+    </div>
   </div>
 
   <p class="text-uppercase text-secondary font-weight-bolder text-xs mt-3 mb-0">
@@ -176,7 +184,12 @@
     </div>
     <div class="col-6 col-sm-3">
       <div class="form-check form-switch mb-3 d-flex align-items-center">
-        {{ form.HasWind }}<label class="form-check-label ms-3 mb-0">Viento</label>
+        {{ form.HasWindSpeed }}<label class="form-check-label ms-3 mb-0">Velocidad de viento</label>
+      </div>
+    </div>
+    <div class="col-6 col-sm-3">
+      <div class="form-check form-switch mb-3 d-flex align-items-center">
+        {{ form.HasWindDirection }}<label class="form-check-label ms-3 mb-0">Dirección de viento</label>
       </div>
     </div>
   </div>

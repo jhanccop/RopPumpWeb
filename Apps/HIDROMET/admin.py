@@ -40,6 +40,7 @@ class HydroStationAdmin(ImportExportModelAdmin):
         'WaterBodyType',
         'WaterBodyName',
         'MacAddress',
+        'SimPhone',
         'LevelTare',
         'Latitude',
         'Longitude',
@@ -49,7 +50,7 @@ class HydroStationAdmin(ImportExportModelAdmin):
         'Status',
         'DateCreatedFormat',
     )
-    search_fields = ('StationName', 'Description', 'WaterBodyName', 'MacAddress')
+    search_fields = ('StationName', 'Description', 'WaterBodyName', 'MacAddress', 'SimPhone')
     list_filter = ('Status', 'WaterBodyType', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')
     fieldsets = (
         ('General', {'fields': ('Owner', 'StationName', 'Description', 'Status')}),
@@ -59,9 +60,9 @@ class HydroStationAdmin(ImportExportModelAdmin):
             'fields': ('LevelTare', 'LevelWarning', 'LevelCritical'),
             'description': 'Altura del flujo = tara − distancia medida por el sensor (montado arriba).',
         }),
-        ('Dispositivo', {'fields': ('MacAddress', 'TimeSleep')}),
+        ('Dispositivo', {'fields': ('MacAddress', 'SimPhone', 'TimeSleep')}),
         ('Sensores', {'fields': ('HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation',
-                                 'HasWind', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')}),
+                                 'HasWindSpeed', 'HasWindDirection', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')}),
     )
 
 

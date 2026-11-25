@@ -5,27 +5,34 @@ Recibe lecturas de las estaciones hidrometeorológicas y las guarda en
 "hidromet_hydroreading". Responde a cada estación con su configuración.
 
 Subscribed topic : jhpAI/HIDROMET/data
-Published topic  : jhpAI/HIDROMET/settings/{MAC en mayúsculas, sin ":"}   ej. .../settings/4022D822A478
+Published topic  : jhpAI/HIDROMET/settings/{MAC tal como lo envía el equipo, en mayúsculas}
+                   ej. .../settings/40:22:D8:22:A4:78
+                   (si difiere, también se publica en .../settings/4022D822A478 por compatibilidad)
+
+Flujo del equipo (firmware weatherStationESP32): se suscribe a settings/{MAC}, publica la
+lectura (y antes las pendientes de ciclos sin conexión) y espera hasta 5 s la configuración.
+Por eso se responde ANTES de escribir en la BD.
 
 Message types (JSON field "type"):
   hydroStationSetting → solo responde con la configuración (p. ej. al encender el equipo)
   hydroStationData    → responde con la configuración y guarda la lectura
+  weatherStationData  → igual que hydroStationData (tipo que envía el firmware actual)
 
-El MAC se compara sin distinguir mayúsculas ni separadores (":" "-"), y la respuesta se
-publica siempre en el topic con el MAC normalizado. MAC no registrado → no hay respuesta.
+El MAC se compara sin distinguir mayúsculas ni separadores (":" "-").
+MAC no registrado → no hay respuesta.
 
 Inbound payload (type = "hydroStationSetting"):
   {"type":"hydroStationSetting","mac":"AA:BB:CC:DD:EE:FF"}
 
 Inbound payload (type = "hydroStationData"):
   {"type":"hydroStationData","mac":"AA:BB:CC:DD:EE:FF",
-   "conn":"LTE","timestamp":"2026-10-02T14:53:28",
+   "conn":"LTE","timestamp":"2026-10-02T19:53:28",
    "T":21.3,"H":87.7,"WD":106.5,"WV":1.10,"PR":0.4,"RAD":260,
    "LV":1.235,"PH":7.42,"TW":14.8,"vB":3.92}
 
   Campos:
     conn      → TypeConn          (WIFI | LTE)
-    timestamp → LocalTimestamp    (hora Lima del dispositivo, ISO 8601)
+    timestamp → LocalTimestamp    (UTC, ISO 8601 — el equipo sincroniza su reloj por NTP / red LTE)
     T         → Temperature       (°C, ambiente)
     H         → Humidity          (%)
     WD        → WindDirection     (°, 0–360)
@@ -44,16 +51,18 @@ Inbound payload (type = "hydroStationData"):
 
 Reply payload (configuración registrada en la BD para esa estación):
   {"status":true,"timesleep":15,
-   "A_TH":true,"A_WS":false,"A_RD":false,"A_PR":true,"A_LV":true,"A_PH":true,"A_TW":true,
-   "tare":5.765,"levelWarning":3.0,"levelCritical":4.57,
-   "serverTime":"2026-10-02T14:53:30"}
+   "A_TH":true,"A_WS":false,"A_WD":false,"A_RD":false,"A_PR":true,"A_LV":true,"A_PH":true,"A_TW":true}
 
     status     → Status == "Active"
     timesleep  → TimeSleep en minutos
-    A_*        → sensores habilitados (TH temp/humedad, WS viento, RD radiación, PR precipitación,
-                 LV nivel, PH pH, TW temperatura de agua)
-    tare, levelWarning, levelCritical → m (null si no están configurados)
-    serverTime → hora Lima del servidor, para sincronizar el RTC del equipo
+    A_*        → sensores habilitados (TH temp/humedad, WS velocidad de viento, WD dirección de
+                 viento, RD radiación, PR precipitación, LV nivel, PH pH, TW temperatura de agua)
+
+  ¡Tamaño limitado! El firmware lo deserializa en un StaticJsonDocument<256>: este payload
+  ocupa ~217 B del pool en el ESP32. Con tare/umbrales/serverTime llegaba a ~344 B y el
+  equipo descartaba la configuración entera (NoMemory). No añadir campos sin ampliar ese
+  buffer en el firmware. La tara y los umbrales se aplican en el servidor; la hora la
+  sincroniza el equipo por NTP / red LTE.
 """
 
 import json
@@ -62,7 +71,6 @@ import queue
 import random
 import threading
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
 
 import psycopg2
 import paho.mqtt.client as mqtt
@@ -74,7 +82,7 @@ CLIENT_ID      = f"hidromet-{random.randint(0, 9999)}"
 USERNAME       = "jhanccop"
 PASSWORD       = "jhanccop1"
 
-DEVICE_TZ = ZoneInfo("America/Lima")   # zona horaria del reloj de las estaciones
+DEVICE_TZ = timezone.utc   # el firmware envía "timestamp" en UTC (reloj sincronizado por NTP / LTE)
 
 TOPIC_SUB  = "jhpAI/HIDROMET/#"
 TOPIC_DATA = "jhpAI/HIDROMET/data"
@@ -142,7 +150,7 @@ def _timesleep_int(val):
 
 
 def _parse_device_timestamp(raw):
-    """Parse ISO 8601 timestamp (hora Lima) sent by the device; returns aware datetime or None."""
+    """Parse ISO 8601 timestamp (UTC) sent by the device; returns aware datetime or None."""
     if not raw:
         return None
     for fmt in ("%Y-%m-%dT%H:%M:%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M"):
@@ -156,7 +164,7 @@ def _parse_device_timestamp(raw):
 # ── Handlers ──────────────────────────────────────────────────
 _STATION_FIELDS = (
     "id", "Status", "TimeSleep",
-    "HasTempHumidity", "HasWind", "HasSolarRadiation", "HasPrecipitation",
+    "HasTempHumidity", "HasWindSpeed", "HasWindDirection", "HasSolarRadiation", "HasPrecipitation",
     "HasWaterLevel", "HasWaterPH", "HasWaterTemp",
     "LevelTare", "LevelWarning", "LevelCritical",
 )
@@ -187,28 +195,35 @@ def _settings_payload(st):
         "status":        st["Status"] == "Active",
         "timesleep":     _timesleep_int(st["TimeSleep"]),
         "A_TH":          bool(st["HasTempHumidity"]),
-        "A_WS":          bool(st["HasWind"]),
+        "A_WS":          bool(st["HasWindSpeed"]),
+        "A_WD":          bool(st["HasWindDirection"]),
         "A_RD":          bool(st["HasSolarRadiation"]),
         "A_PR":          bool(st["HasPrecipitation"]),
         "A_LV":          bool(st["HasWaterLevel"]),
         "A_PH":          bool(st["HasWaterPH"]),
         "A_TW":          bool(st["HasWaterTemp"]),
-        "tare":          st["LevelTare"],
-        "levelWarning":  st["LevelWarning"],
-        "levelCritical": st["LevelCritical"],
-        # Hora Lima (no la del servidor, que en producción está en UTC): el equipo
-        # sincroniza su RTC con esto y envía "timestamp" en hora Lima.
-        "serverTime":    datetime.now(DEVICE_TZ).strftime("%Y-%m-%dT%H:%M:%S"),
+        # Sin más campos: ver el límite de 256 B del firmware en el docstring.
     }
 
 
+def _reply_topics(mac):
+    """El firmware se suscribe a settings/{MAC con ":" en mayúsculas} y compara el último
+    segmento del topic con su MAC; se publica también con el MAC normalizado (sin ":")
+    para equipos que se suscriban así."""
+    topics = [f"{TOPIC_PUB}/{str(mac).strip().upper()}"]
+    normalized = f"{TOPIC_PUB}/{_norm_mac(mac)}"
+    if normalized not in topics:
+        topics.append(normalized)
+    return topics
+
+
 def _reply(client, mac, st):
-    """Publica la configuración registrada en settings/{MAC normalizado}."""
-    topic = f"{TOPIC_PUB}/{_norm_mac(mac)}"
-    payload = json.dumps(_settings_payload(st))
-    info = client.publish(topic, payload, qos=1)
-    print(f"[hm-reply] → {topic}  rc={info.rc}  {payload}")
-    return topic, payload
+    """Publica la configuración registrada en settings/{MAC}."""
+    payload = json.dumps(_settings_payload(st), separators=(",", ":"))
+    for topic in _reply_topics(mac):
+        info = client.publish(topic, payload, qos=1)
+        print(f"[hm-reply] → {topic}  rc={info.rc}  {payload}")
+    return payload
 
 
 def _handle_settings(client, data):
@@ -295,6 +310,7 @@ def _process(client, topic, payload):
     handler = {
         "hydroStationSetting": _handle_settings,
         "hydroStationData":    _handle_data,
+        "weatherStationData":  _handle_data,   # tipo que envía el firmware weatherStationESP32
     }.get(msg_type)
     if handler:
         handler(client, data)

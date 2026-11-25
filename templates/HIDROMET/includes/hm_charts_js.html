@@ -12,6 +12,8 @@
     "hum":         {{ chart_Humidity|safe }},
     "windDir":     {{ chart_WindDirection|safe }},
     "windSpd":     {{ chart_WindSpeed|safe }},
+    "hasWs":       {{ station.HasWindSpeed|yesno:"true,false" }},
+    "hasWd":       {{ station.HasWindDirection|yesno:"true,false" }},
     "rain":        {{ chart_Precipitation|safe }},
     "rad":         {{ chart_SolarRadiation|safe }},
     "level":       {{ chart_WaterLevel|safe }},
@@ -126,13 +128,15 @@
                  { mode: 'lines', fill: 'tozeroy', fillcolor: 'rgba(221,107,32,.13)' }),
         ], mkLayout('W/m²'));
 
-        // Viento
-        plot('chart-wind', D.windSpd, [
-            line(x, xd, D.windSpd, 'Velocidad (m/s)', '#4a5568', 'm/s', '.1f'),
-            { x: x, y: D.windDir, customdata: xd, name: 'Dirección (°)', type: 'scatter', mode: 'markers',
-              yaxis: 'y2', marker: { size: 6, color: '#718096', symbol: 'arrow', angle: D.windDir },
-              hovertemplate: '%{y:.0f}°<extra>Dirección</extra>' },
-        ], Object.assign(mkLayout('m/s', '°'), {}));
+        // Viento: velocidad y/o dirección según los sensores habilitados
+        var windTraces = [];
+        if (D.hasWs) windTraces.push(line(x, xd, D.windSpd, 'Velocidad (m/s)', '#4a5568', 'm/s', '.1f'));
+        if (D.hasWd) windTraces.push({
+            x: x, y: D.windDir, customdata: xd, name: 'Dirección (°)', type: 'scatter', mode: 'markers',
+            yaxis: D.hasWs ? 'y2' : 'y', marker: { size: 6, color: '#718096', symbol: 'arrow', angle: D.windDir },
+            hovertemplate: '%{y:.0f}°<extra>Dirección</extra>' });
+        var windLayout = D.hasWs ? mkLayout('m/s', D.hasWd ? '°' : undefined) : mkLayout('°');
+        plot('chart-wind', D.hasWs ? D.windSpd : D.windDir, windTraces, windLayout);
 
         // Batería
         var batLayout = mkLayout('V');

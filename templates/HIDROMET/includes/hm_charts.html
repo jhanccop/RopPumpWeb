@@ -92,12 +92,12 @@
     </div>
     {% endif %}
 
-    {% if station.HasWind %}
+    {% if station.HasWindSpeed or station.HasWindDirection %}
     <div class="col-lg-6">
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                 <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#1c2833,#4a5568);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-wind me-2"></i>Velocidad y dirección del viento</h6>
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-wind me-2"></i>{% if station.HasWindSpeed and station.HasWindDirection %}Velocidad y dirección del viento{% elif station.HasWindSpeed %}Velocidad del viento{% else %}Dirección del viento{% endif %}</h6>
                 </div>
             </div>
             <div class="card-body"><div id="chart-wind" style="height:260px;"></div></div>

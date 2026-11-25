@@ -26,7 +26,7 @@ class HidrometViewsTest(TestCase):
             Owner=cls.user, StationName='Rio Vilcanota', WaterBodyName='Vilcanota',
             Latitude=-13.3, Longitude=-72.1, LevelWarning=1.5, LevelCritical=2.0,
             MacAddress='AA:BB:CC:DD:EE:FF', HasWaterPH=True, HasWaterTemp=True,
-            HasWind=True, HasPrecipitation=True, HasSolarRadiation=True,
+            HasWindSpeed=True, HasWindDirection=True, HasPrecipitation=True, HasSolarRadiation=True,
         )
         cls.foreign_station = HydroStation.objects.create(Owner=cls.outsider, StationName='Ajena')
         now = datetime.utcnow()
@@ -88,17 +88,19 @@ class HidrometViewsTest(TestCase):
         self.assertContains(resp, 'data-level="2.300000"')
         self.assertContains(resp, 'data-critical="2.000000"')
 
-        self.assertContains(resp, 'data-has-wind="1"')
+        self.assertContains(resp, 'data-has-ws="1"')
+        self.assertContains(resp, 'data-has-wd="1"')
         self.assertContains(resp, 'data-ws="3.200000"')
 
         # Sin sensor de nivel la escena se muestra igual, con el resto de sensores
         self.station.HasWaterLevel = False
-        self.station.HasWind = False
+        self.station.HasWindSpeed = False
         self.station.save()
         resp = self.client.get(reverse('hidromet:station_detail', args=[self.station.pk]))
         self.assertContains(resp, 'id="hm-river"')
         self.assertContains(resp, 'data-has-level="0"')
-        self.assertContains(resp, 'data-has-wind="0"')
+        self.assertContains(resp, 'data-has-ws="0"')
+        self.assertContains(resp, 'data-has-wd="1"')
 
     def test_detail_table_only_enabled_sensors(self):
         url = reverse('hidromet:station_detail', args=[self.station.pk])
@@ -112,7 +114,7 @@ class HidrometViewsTest(TestCase):
         self.assertIn('Prec mm', t)
         self.assertEqual(t.count('<th '), 12)
 
-        self.station.HasWind = self.station.HasPrecipitation = self.station.HasWaterPH = False
+        self.station.HasWindSpeed = self.station.HasWindDirection = self.station.HasPrecipitation = self.station.HasWaterPH = False
         self.station.save()
         t = table(self.client.get(url))
         for label in ('Viento m/s', 'Prec mm', '>pH<'):

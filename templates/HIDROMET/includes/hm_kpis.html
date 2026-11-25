@@ -70,12 +70,21 @@
         </div>
     </div>
     {% endif %}
-    {% if station.HasWind %}
+    {% if station.HasWindSpeed %}
     <div class="col-6 col-md-3">
         <div class="kpi" style="border-color:#4a5568;">
-            <div class="kpi-label">🌬 Viento</div>
+            <div class="kpi-label">🌬 Velocidad viento</div>
             <div class="kpi-val text-dark">{% if latest.WindSpeed is not None %}{{ latest.WindSpeed|floatformat:1 }}{% else %}—{% endif %}</div>
-            <div class="kpi-unit">m/s{% if latest.WindDirection is not None %} · {{ latest.WindDirection|floatformat:0 }}° {{ latest.WindDirection|wind_compass }}{% endif %}</div>
+            <div class="kpi-unit">m/s</div>
+        </div>
+    </div>
+    {% endif %}
+    {% if station.HasWindDirection %}
+    <div class="col-6 col-md-3">
+        <div class="kpi" style="border-color:#a0aec0;">
+            <div class="kpi-label">🧭 Dirección viento</div>
+            <div class="kpi-val text-dark">{% if latest.WindDirection is not None %}{{ latest.WindDirection|floatformat:0 }}°{% else %}—{% endif %}</div>
+            <div class="kpi-unit">{% if latest.WindDirection is not None %}{{ latest.WindDirection|wind_compass }}{% else %}&nbsp;{% endif %}</div>
         </div>
     </div>
     {% endif %}

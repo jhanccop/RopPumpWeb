@@ -195,9 +195,9 @@
                         {% if latest.Precipitation is not None %}
                         <div class="val-chip" style="border-color:#2c7a7b;"
                              title="Pluviómetro de cubeta basculante&#10;Ø colector: 130 mm&#10;Vol. por descarga: 4.3 ml&#10;Equivalencia: 1 descarga ≈ 0.324 mm">
-                            <span class="val-chip-label" style="color:#2c7a7b;">🌧 Descargas</span>
-                            <span class="val-chip-val" style="color:#2c7a7b;">{{ latest.Precipitation|floatformat:0 }}</span>
-                            <span class="val-chip-unit">n</span>
+                            <span class="val-chip-label" style="color:#2c7a7b;">🌧 Precipitación</span>
+                            <span class="val-chip-val" style="color:#2c7a7b;" id="kpi-precip-pub" data-raw="{{ latest.Precipitation }}">—</span>
+                            <span class="val-chip-unit">mm</span>
                         </div>
                         {% endif %}
 
@@ -338,15 +338,15 @@
                                 <button id="btn-rain-n" type="button"
                                         onclick="setRainMode('n')"
                                         style="font-size:.68rem;padding:2px 9px;border-radius:12px 0 0 12px;
-                                               background:#fff;color:#1a5276;border:1px solid rgba(255,255,255,.6);
-                                               font-weight:600;cursor:pointer;">
+                                               background:rgba(255,255,255,.2);color:rgba(255,255,255,.75);
+                                               border:1px solid rgba(255,255,255,.4);cursor:pointer;">
                                     n
                                 </button>
                                 <button id="btn-rain-mm" type="button"
                                         onclick="setRainMode('mm')"
                                         style="font-size:.68rem;padding:2px 9px;border-radius:0 12px 12px 0;
-                                               background:rgba(255,255,255,.2);color:rgba(255,255,255,.75);
-                                               border:1px solid rgba(255,255,255,.4);cursor:pointer;">
+                                               background:#fff;color:#1a5276;border:1px solid rgba(255,255,255,.6);
+                                               font-weight:600;cursor:pointer;">
                                     mm
                                 </button>
                             </div>
@@ -552,7 +552,7 @@ var rainMm = (function() {
 }());
 
 // Modo activo del gráfico de lluvia: 'n' (descargas) | 'mm'
-var rainMode = 'n';
+var rainMode = 'mm';
 
 // Flags de sensores habilitados
 var HAS_TEMP  = {{ station.HasTempHumidity|yesno:"true,false" }};
@@ -732,7 +732,15 @@ function renderCharts(xDates, xDisplay) {
     }
 
     // Precipitación — delegado a renderRainChart para poder reutilizarlo en el toggle
-    if (HAS_RAIN) { renderRainChart(xDates, xDisplay, rainMode); }
+    if (HAS_RAIN) {
+        renderRainChart(xDates, xDisplay, rainMode);
+        // KPI card: mostrar en mm por defecto
+        var kpiPub = document.getElementById('kpi-precip-pub');
+        if (kpiPub) {
+            var rawVal = parseFloat(kpiPub.dataset.raw);
+            kpiPub.textContent = isNaN(rawVal) ? '—' : (rawVal * 0.324).toFixed(1);
+        }
+    }
 
     // Radiación Solar
     if (HAS_RAD) {

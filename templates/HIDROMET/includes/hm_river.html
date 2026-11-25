@@ -42,7 +42,8 @@
      data-raw="{% if latest.RawDistance is not None %}{{ latest.RawDistance|stringformat:'f' }}{% endif %}"
      data-has-level="{{ station.HasWaterLevel|yesno:'1,0' }}"
      data-has-th="{{ station.HasTempHumidity|yesno:'1,0' }}"
-     data-has-wind="{{ station.HasWind|yesno:'1,0' }}"
+     data-has-ws="{{ station.HasWindSpeed|yesno:'1,0' }}"
+     data-has-wd="{{ station.HasWindDirection|yesno:'1,0' }}"
      data-has-rain="{{ station.HasPrecipitation|yesno:'1,0' }}"
      data-has-rad="{{ station.HasSolarRadiation|yesno:'1,0' }}"
      data-has-ph="{{ station.HasWaterPH|yesno:'1,0' }}"
@@ -465,13 +466,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Viento: anemómetro gira según la velocidad, veleta según la dirección, nubes más rápidas
     var windFactor = 0;
-    if (on('hasWind')) {
-        show('hm-anemometer'); show('hm-windvane');
+    if (on('hasWs')) {
+        show('hm-anemometer');
         if (ws !== null && ws > 0.05) {
             $('hm-cups').style.animationDuration = clamp(3 / ws, 0.15, 6) + 's';
             $('hm-cups').style.animationPlayState = 'running';
             windFactor = clamp(ws / 15, 0, 1);
         }
+    }
+    if (on('hasWd')) {
+        show('hm-windvane');
         if (wd !== null) {
             // La veleta apunta hacia donde viene el viento
             requestAnimationFrame(function () { $('hm-vane-arrow').style.transform = 'rotate(' + wd + 'deg)'; });
@@ -532,8 +536,8 @@ document.addEventListener('DOMContentLoaded', function () {
     var plates = [];
     if (on('hasTh'))   plates.push(['🌡 T ambiente', fmt(temp, 1, '°C'), '#e53935'],
                                    ['💧 Humedad', fmt(hum, 1, '%'), '#1e88e5']);
-    if (on('hasWind')) plates.push(['🌬 Viento', fmt(ws, 1, 'm/s'), '#78909c'],
-                                   ['🧭 Dirección', wd === null ? '—' : wd.toFixed(0) + '° ' + (ds.wdName || ''), '#b0bec5']);
+    if (on('hasWs'))   plates.push(['🌬 Viento', fmt(ws, 1, 'm/s'), '#78909c']);
+    if (on('hasWd'))   plates.push(['🧭 Dirección', wd === null ? '—' : wd.toFixed(0) + '° ' + (ds.wdName || ''), '#b0bec5']);
     if (on('hasRain')) plates.push(['🌧 Precipitación', fmt(rain, 1, 'mm'), '#29b6f6']);
     if (on('hasRad'))  plates.push(['☀️ Radiación', fmt(rad, 0, 'W/m²'), '#fbc02d']);
     if (on('hasPh'))   plates.push(['🧪 pH agua', fmt(ph, 2), '#8e24aa']);

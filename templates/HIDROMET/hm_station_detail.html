@@ -98,7 +98,7 @@
                             <p class="text-xxs text-secondary mt-n2 mb-3">Altura del flujo = tara − distancia medida</p>
                             {% endif %}
 
-                            {% if station.HasWaterPH or station.HasWaterTemp or station.HasTempHumidity or station.HasPrecipitation or station.HasSolarRadiation or station.HasWind %}
+                            {% if station.HasWaterPH or station.HasWaterTemp or station.HasTempHumidity or station.HasPrecipitation or station.HasSolarRadiation or station.HasWindSpeed or station.HasWindDirection %}
                             <div class="hm-grid hm-grid-2 mb-3">
                                 {% if station.HasWaterPH %}<div class="hm-cell" style="border-color:#8e24aa;"><span class="hm-label">🧪 pH agua</span>
                                     <span class="hm-val">{% if latest.WaterPH is not None %}{{ latest.WaterPH|floatformat:2 }}{% else %}—{% endif %}</span></div>{% endif %}
@@ -112,9 +112,9 @@
                                     <span class="hm-val">{% if latest.Precipitation is not None %}{{ latest.Precipitation|floatformat:1 }} mm{% else %}—{% endif %}</span></div>{% endif %}
                                 {% if station.HasSolarRadiation %}<div class="hm-cell" style="border-color:#dd6b20;"><span class="hm-label">☀️ Radiación</span>
                                     <span class="hm-val">{% if latest.SolarRadiation is not None %}{{ latest.SolarRadiation|floatformat:0 }} W/m²{% else %}—{% endif %}</span></div>{% endif %}
-                                {% if station.HasWind %}<div class="hm-cell" style="border-color:#4a5568;"><span class="hm-label">🌬 Viento</span>
-                                    <span class="hm-val">{% if latest.WindSpeed is not None %}{{ latest.WindSpeed|floatformat:1 }} m/s{% else %}—{% endif %}</span></div>
-                                <div class="hm-cell" style="border-color:#a0aec0;"><span class="hm-label">🧭 Dirección</span>
+                                {% if station.HasWindSpeed %}<div class="hm-cell" style="border-color:#4a5568;"><span class="hm-label">🌬 Viento</span>
+                                    <span class="hm-val">{% if latest.WindSpeed is not None %}{{ latest.WindSpeed|floatformat:1 }} m/s{% else %}—{% endif %}</span></div>{% endif %}
+                                {% if station.HasWindDirection %}<div class="hm-cell" style="border-color:#a0aec0;"><span class="hm-label">🧭 Dirección</span>
                                     <span class="hm-val">{% if latest.WindDirection is not None %}{{ latest.WindDirection|floatformat:0 }}° {{ latest.WindDirection|wind_compass }}{% else %}—{% endif %}</span></div>{% endif %}
                             </div>
                             {% endif %}
@@ -163,6 +163,7 @@
                                     <dd>{% if station.Latitude is not None %}{{ station.Latitude|floatformat:5 }}, {{ station.Longitude|floatformat:5 }}{% else %}—{% endif %}</dd>
                                     <dt>Altitud</dt><dd>{% if station.Altitude is not None %}{{ station.Altitude|floatformat:0 }} m.s.n.m.{% else %}—{% endif %}</dd>
                                     <dt>MAC</dt><dd class="font-monospace">{{ station.MacAddress|default:"—" }}</dd>
+                                    <dt>Celular del chip</dt><dd class="font-monospace">{{ station.SimPhone|default:"—" }}</dd>
                                     <dt>Intervalo de lectura</dt><dd>{{ station.get_TimeSleep_display }}</dd>
                                 </dl>
                             </div>
@@ -182,7 +183,8 @@
                                     <span class="hm-sensor {% if station.HasTempHumidity %}on{% endif %}"><i class="fas fa-thermometer-half me-1"></i>T y humedad</span>
                                     <span class="hm-sensor {% if station.HasPrecipitation %}on{% endif %}"><i class="fas fa-cloud-rain me-1"></i>Precipitación</span>
                                     <span class="hm-sensor {% if station.HasSolarRadiation %}on{% endif %}"><i class="fas fa-sun me-1"></i>Radiación</span>
-                                    <span class="hm-sensor {% if station.HasWind %}on{% endif %}"><i class="fas fa-wind me-1"></i>Viento</span>
+                                    <span class="hm-sensor {% if station.HasWindSpeed %}on{% endif %}"><i class="fas fa-wind me-1"></i>Vel. viento</span>
+                                    <span class="hm-sensor {% if station.HasWindDirection %}on{% endif %}"><i class="fas fa-compass me-1"></i>Dir. viento</span>
                                 </div>
                             </div>
                         </div>
@@ -245,7 +247,8 @@
                                 {% if station.HasTempHumidity %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">T amb °C</th><th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">HR %</th>{% endif %}
                                 {% if station.HasPrecipitation %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Prec mm</th>{% endif %}
                                 {% if station.HasSolarRadiation %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Rad W/m²</th>{% endif %}
-                                {% if station.HasWind %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Viento m/s</th><th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Dir</th>{% endif %}
+                                {% if station.HasWindSpeed %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Viento m/s</th>{% endif %}
+                                {% if station.HasWindDirection %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Dir</th>{% endif %}
                                 <th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Bat V</th>
                             </tr>
                         </thead>
@@ -262,8 +265,10 @@
                                 {% endif %}
                                 {% if station.HasPrecipitation %}<td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:1 }}{% else %}—{% endif %}</td>{% endif %}
                                 {% if station.HasSolarRadiation %}<td class="text-xs">{% if r.SolarRadiation is not None %}{{ r.SolarRadiation|floatformat:0 }}{% else %}—{% endif %}</td>{% endif %}
-                                {% if station.HasWind %}
+                                {% if station.HasWindSpeed %}
                                 <td class="text-xs">{% if r.WindSpeed is not None %}{{ r.WindSpeed|floatformat:1 }}{% else %}—{% endif %}</td>
+                                {% endif %}
+                                {% if station.HasWindDirection %}
                                 <td class="text-xs">{% if r.WindDirection is not None %}{{ r.WindDirection|floatformat:0 }}° {{ r.WindDirection|wind_compass }}{% else %}—{% endif %}</td>
                                 {% endif %}
                                 <td class="text-xs">{% if r.VoltageBattery is not None %}<span class="{% if r.VoltageBattery < 3.5 %}text-danger font-weight-bolder{% else %}text-success{% endif %}">{{ r.VoltageBattery|floatformat:2 }}</span>{% else %}—{% endif %}</td>

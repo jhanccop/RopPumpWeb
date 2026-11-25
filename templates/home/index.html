@@ -119,6 +119,7 @@
         .fauna-header  { background: linear-gradient(135deg, #1b5e20, #388e3c); }
         .oil-header    { background: linear-gradient(135deg, #0d47a1, #1565c0); }
         .elec-header   { background: linear-gradient(135deg, #1a237e, #283593); }
+        .hidro-header  { background: linear-gradient(135deg, #01579b, #0097a7); }
         .btn-module { border-radius: 50px; padding: 10px 28px; font-weight: 600; font-size: .875rem; }
 
         /* ── Feature strip ── */
@@ -207,7 +208,7 @@
                 <!-- Mini stats -->
                 <div class="row mt-5 g-3">
                     <div class="col-4 hero-stat">
-                        <strong>3</strong><span>Módulos activos</span>
+                        <strong>4</strong><span>Módulos activos</span>
                     </div>
                     <div class="col-4 hero-stat">
                         <strong>24/7</strong><span>Monitoreo continuo</span>
@@ -243,7 +244,7 @@
 <section class="py-5 bg-white">
     <div class="container">
         <div class="row justify-content-center">
-            <div class="col-6 col-md-3 stat-box"><strong>3</strong><span>Industrias monitoreadas</span></div>
+            <div class="col-6 col-md-3 stat-box"><strong>4</strong><span>Industrias monitoreadas</span></div>
             <div class="col-6 col-md-3 stat-box"><strong>IoT</strong><span>Protocolo MQTT</span></div>
             <div class="col-6 col-md-3 stat-box"><strong>AI</strong><span>Diagnóstico automático</span></div>
             <div class="col-6 col-md-3 stat-box"><strong>REST</strong><span>API integrable</span></div>
@@ -256,13 +257,13 @@
     <div class="container">
         <div class="text-center mb-5">
             <p class="section-label">Plataforma modular</p>
-            <h2 class="section-title">Tres módulos. Un sistema unificado.</h2>
+            <h2 class="section-title">Cuatro módulos. Un sistema unificado.</h2>
             <p class="text-secondary">Cada módulo es independiente y escalable, integrado en una única plataforma multiempresa.</p>
         </div>
         <div class="row g-4">
 
             <!-- FAUNA -->
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div class="module-card card h-100">
                     <div class="card-header fauna-header">
                         <i class="fas fa-leaf big-icon"></i>
@@ -294,7 +295,7 @@
             </div>
 
             <!-- OILFIELD -->
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div class="module-card card h-100">
                     <div class="card-header oil-header">
                         <i class="fas fa-industry big-icon"></i>
@@ -318,7 +319,7 @@
             </div>
 
             <!-- TRANSFORMADORES -->
-            <div class="col-lg-4">
+            <div class="col-md-6 col-xl-3">
                 <div class="module-card card h-100">
                     <div class="card-header elec-header">
                         <i class="fas fa-bolt big-icon"></i>
@@ -337,6 +338,35 @@
                         <a href="{% url 'user_app:user-login' %}" class="btn bg-gradient-dark text-white btn-module w-100">
                             <i class="fas fa-sign-in-alt me-2"></i>Acceder
                         </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- HIDROMET -->
+            <div class="col-md-6 col-xl-3">
+                <div class="module-card card h-100">
+                    <div class="card-header hidro-header">
+                        <i class="fas fa-water big-icon"></i>
+                        <h4>HIDROMET</h4>
+                        <p>Monitoreo de ríos, cuencas y quebradas en tiempo real</p>
+                    </div>
+                    <div class="card-body">
+                        <ul>
+                            <li><i class="fas fa-ruler-vertical text-info"></i>Altura del nivel de agua</li>
+                            <li><i class="fas fa-flask text-success"></i>pH y temperatura del agua</li>
+                            <li><i class="fas fa-cloud-sun-rain text-primary"></i>Variables climáticas</li>
+                            <li><i class="fas fa-map-marked-alt text-warning"></i>Mapa de estaciones</li>
+                            <li><i class="fas fa-chart-line text-secondary"></i>Historial y reportes</li>
+                            <li><i class="fas fa-bell text-danger"></i>Umbrales de alerta</li>
+                        </ul>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'hidromet:public' %}" class="btn btn-outline-info btn-module">
+                                <i class="fas fa-water me-2"></i>Red Hidrometeorológica
+                            </a>
+                            <a href="{% url 'user_app:user-login' %}" class="btn bg-gradient-info text-white btn-module">
+                                <i class="fas fa-sign-in-alt me-2"></i>Acceder (gestión)
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

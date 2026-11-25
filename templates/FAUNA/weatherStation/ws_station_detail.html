@@ -73,7 +73,7 @@
                             <div class="col-6 col-md-6">
                                 <div class="card bg-gradient-info text-white text-center py-2 mb-0">
                                     <i class="fas fa-umbrella" style="font-size:1.4rem;"></i>
-                                    <div class="fw-bold" style="font-size:.95rem;">{% if latest.Precipitation is not None %}{{ latest.Precipitation|floatformat:1 }}{% else %}—{% endif %}</div>
+                                    <div class="fw-bold" style="font-size:.95rem;" id="kpi-precip" data-raw="{% if latest.Precipitation is not None %}{{ latest.Precipitation }}{% endif %}">—</div>
                                     <small style="font-size:.65rem;">mm</small>
                                 </div>
                             </div>
@@ -247,7 +247,7 @@
                                 <td class="text-xs">{% if r.Temperature is not None %}{{ r.Temperature|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.Humidity is not None %}{{ r.Humidity|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.SolarRadiation is not None %}{{ r.SolarRadiation|floatformat:0 }}{% else %}—{% endif %}</td>
-                                <td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:1 }}{% else %}—{% endif %}</td>
+                                <td class="text-xs precip-cell" data-raw="{% if r.Precipitation is not None %}{{ r.Precipitation }}{% endif %}">—</td>
                                 <td class="text-xs">{% if r.WindSpeed is not None %}{{ r.WindSpeed|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.WindDirection is not None %}{{ r.WindDirection|floatformat:0 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">
@@ -416,6 +416,18 @@
             filename: D.filename,
             columnDelimiter: ',',
         });
+    });
+
+    // Conversión descargas → mm (pluviómetro Ø130mm, 4.3ml/descarga ≈ 0.324 mm/descarga)
+    var PRECIP_FACTOR = 0.324;
+    var kpi = document.getElementById('kpi-precip');
+    if (kpi) {
+        var raw = parseFloat(kpi.dataset.raw);
+        kpi.textContent = isNaN(raw) ? '—' : (raw * PRECIP_FACTOR).toFixed(1);
+    }
+    document.querySelectorAll('.precip-cell').forEach(function(td) {
+        var raw = parseFloat(td.dataset.raw);
+        td.textContent = isNaN(raw) ? '—' : (raw * PRECIP_FACTOR).toFixed(1);
     });
 }());
 </script>

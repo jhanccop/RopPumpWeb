@@ -39,7 +39,7 @@ class HydroStationManager(models.Manager):
             'WaterBodyType', 'WaterBodyName',
             'LevelTare', 'LevelWarning', 'LevelCritical',
             'Status',
-            'HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation', 'HasWind',
+            'HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation', 'HasWindSpeed', 'HasWindDirection',
             'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp',
         )
 

@@ -1,3 +1,4 @@
+from django.core.validators import RegexValidator
 from django.db import models
 from django.conf import settings
 
@@ -51,13 +52,20 @@ class HydroStation(models.Model):
     HasTempHumidity = models.BooleanField('Sensor Temperatura y Humedad', default=True)
     HasSolarRadiation = models.BooleanField('Sensor Radiación Solar', default=False)
     HasPrecipitation = models.BooleanField('Sensor Precipitación', default=False)
-    HasWind = models.BooleanField('Sensor Viento', default=False)
+    HasWindSpeed = models.BooleanField('Sensor Velocidad de Viento', default=False)
+    HasWindDirection = models.BooleanField('Sensor Dirección de Viento', default=False)
     HasWaterLevel = models.BooleanField('Sensor Nivel de Agua', default=True)
     HasWaterPH = models.BooleanField('Sensor pH de Agua', default=False)
     HasWaterTemp = models.BooleanField('Sensor Temperatura de Agua', default=False)
 
     MacAddress = models.CharField('MAC Address', max_length=17, blank=True, null=True,
                                   help_text='e.g. AA:BB:CC:DD:EE:FF')
+    SimPhone = models.CharField(
+        'N° celular del chip', max_length=20, blank=True, null=True,
+        validators=[RegexValidator(r'^\+?[0-9 ()-]{6,19}$',
+                                   'Ingresa un número válido, p. ej. +51 987 654 321.')],
+        help_text='Opcional. Solo si la estación se comunica por chip celular (GSM/LTE).'
+    )
 
     SLEEP_CHOICES = (
         ('5m',  'Cada 5 minutos'),

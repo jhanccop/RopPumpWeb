@@ -166,7 +166,7 @@ class PublicWeatherDetailView(TemplateView):
             'chart_temperature': json.dumps([r['Temperature'] for r in readings]),
             'chart_humidity': json.dumps([r['Humidity'] for r in readings]),
             'chart_radiation': json.dumps([r['SolarRadiation'] for r in readings]),
-            'chart_precipitation': json.dumps([r['Precipitation'] for r in readings]),
+            'chart_precipitation': json.dumps([round(r['Precipitation'] * 0.324, 2) if r['Precipitation'] is not None else None for r in readings]),
             'chart_wind': json.dumps([r['WindSpeed'] for r in readings]),
             'chart_wind_direction': json.dumps([r['WindDirection'] for r in readings]),
             'chart_battery': json.dumps([r['VoltageBattery'] for r in readings]),
@@ -294,7 +294,7 @@ class StationDetailView(FaunaAccessMixin, CompanyMixin, DetailView):
         context['chart_temperature'] = json.dumps([r['Temperature'] for r in readings])
         context['chart_humidity'] = json.dumps([r['Humidity'] for r in readings])
         context['chart_radiation'] = json.dumps([r['SolarRadiation'] for r in readings])
-        context['chart_precipitation'] = json.dumps([r['Precipitation'] for r in readings])
+        context['chart_precipitation'] = json.dumps([round(r['Precipitation'] * 0.324, 2) if r['Precipitation'] is not None else None for r in readings])
         context['chart_wind_speed'] = json.dumps([r['WindSpeed'] for r in readings])
         context['chart_wind_direction'] = json.dumps([r['WindDirection'] for r in readings])
         context['chart_battery'] = json.dumps([r['VoltageBattery'] for r in readings])

@@ -69,7 +69,8 @@
                                     {% if s.HasTempHumidity %}<span class="badge badge-sm bg-gradient-danger me-1" title="Temperatura y humedad">T-H</span>{% endif %}
                                     {% if s.HasSolarRadiation %}<span class="badge badge-sm bg-gradient-warning me-1" title="Radiación solar">RS</span>{% endif %}
                                     {% if s.HasPrecipitation %}<span class="badge badge-sm bg-gradient-dark me-1" title="Precipitación">P</span>{% endif %}
-                                    {% if s.HasWind %}<span class="badge badge-sm bg-gradient-secondary me-1" title="Viento">V</span>{% endif %}
+                                    {% if s.HasWindSpeed %}<span class="badge badge-sm bg-gradient-secondary me-1" title="Velocidad de viento">VV</span>{% endif %}
+                                    {% if s.HasWindDirection %}<span class="badge badge-sm bg-gradient-secondary me-1" title="Dirección de viento">DV</span>{% endif %}
                                 </td>
                                 <td>
                                     {% if s.Status == 'Active' %}
