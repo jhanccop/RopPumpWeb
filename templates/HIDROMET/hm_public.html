@@ -75,12 +75,15 @@
                         <thead style="position:sticky; top:0; background:#fff;">
                             <tr>
                                 <th class="text-uppercase text-secondary font-weight-bolder ps-3" style="font-size:.62rem;">Estación</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="Altura de agua">🌊 m</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="pH">🧪 pH</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="Temperatura del agua">💦 °C</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="Temperatura ambiente">🌡 °C</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="Precipitación">🌧 mm</th>
-                                <th class="text-center text-secondary" style="font-size:.62rem;" title="Viento">🌬 m/s</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Altura del flujo">🌊 m</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="pH del agua">🧪 pH</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Temperatura del agua">💦 °C</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Temperatura ambiente">🌡 °C</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Humedad relativa">💧 %</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Precipitación">🌧 mm</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Radiación solar">☀️ W/m²</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Velocidad del viento">🌬 m/s</th>
+                                <th class="text-center text-secondary" style="font-size:.62rem; white-space:nowrap;" title="Dirección del viento">🧭 Dir</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -96,11 +99,14 @@
                                 <td class="text-center">{% if r.WaterPH is not None %}{{ r.WaterPH|floatformat:2 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
                                 <td class="text-center">{% if r.WaterTemperature is not None %}{{ r.WaterTemperature|floatformat:1 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
                                 <td class="text-center">{% if r.Temperature is not None %}{{ r.Temperature|floatformat:1 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
+                                <td class="text-center">{% if r.Humidity is not None %}{{ r.Humidity|floatformat:1 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
                                 <td class="text-center">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:1 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
+                                <td class="text-center">{% if r.SolarRadiation is not None %}{{ r.SolarRadiation|floatformat:0 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
                                 <td class="text-center">{% if r.WindSpeed is not None %}{{ r.WindSpeed|floatformat:1 }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
+                                <td class="text-center" style="white-space:nowrap;">{% if r.WindDirection is not None %}{{ r.WindDirection|floatformat:0 }}° {{ r.WindDirection|wind_compass }}{% else %}<span style="color:#ccc;">—</span>{% endif %}</td>
                             </tr>
                         {% empty %}
-                            <tr><td colspan="7" class="text-center text-secondary py-5">Sin lecturas disponibles.</td></tr>
+                            <tr><td colspan="10" class="text-center text-secondary py-5">Sin lecturas disponibles.</td></tr>
                         {% endfor %}
                         </tbody>
                     </table>
@@ -167,8 +173,11 @@
             '<div class="p-row"><span class="p-label">🧪 pH</span>' + v(p.ph) + '</div>' +
             '<div class="p-row"><span class="p-label">💦 T agua</span>' + v(p.twater, '°C') + '</div>' +
             '<div class="p-row"><span class="p-label">🌡 T amb</span>' + v(p.temp, '°C') + '</div>' +
+            '<div class="p-row"><span class="p-label">💧 Humedad</span>' + v(p.hum, '%') + '</div>' +
             '<div class="p-row"><span class="p-label">🌧 Precip.</span>' + v(p.rain, 'mm') + '</div>' +
+            '<div class="p-row"><span class="p-label">☀️ Radiación</span>' + v(p.rad, 'W/m²') + '</div>' +
             '<div class="p-row"><span class="p-label">🌬 Viento</span>' + v(p.wind, 'm/s') + '</div>' +
+            '<div class="p-row"><span class="p-label">🧭 Dirección</span>' + v(p.wd === null ? null : p.wd + '° ' + p.wd_name) + '</div>' +
             '<a href="' + detailBase.replace('/0/', '/' + p.id + '/') + '" style="display:block;margin-top:8px;font-size:11px;' +
             'padding:5px 8px;border-radius:6px;background:#344767;color:#fff;text-decoration:none;text-align:center;">' +
             '<i class="fas fa-chart-line me-1"></i>Ver historial</a>';

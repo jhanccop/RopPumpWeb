@@ -34,6 +34,7 @@ from django.views.generic import (
 from Apps.users.models import User
 from .models import HydroStation, HydroReading
 from .managers import READING_FIELDS, lima_day_bounds
+from .templatetags.hidromet_tags import wind_compass
 from .forms import HydroStationForm, HydroReadingForm, ReportFilterForm
 
 
@@ -76,6 +77,8 @@ def _stations_geojson(stations, latest_by_station):
                     'rain':  _round(r.Precipitation, 1) if r else None,
                     'rad':   _round(r.SolarRadiation, 0) if r else None,
                     'wind':  _round(r.WindSpeed, 1) if r else None,
+                    'wd':    _round(r.WindDirection, 0) if r else None,
+                    'wd_name': wind_compass(r.WindDirection) if r else None,
                     'level': _round(r.WaterLevel, 2) if r else None,
                     'level_state': r.Station.level_state(r.WaterLevel) if r else None,
                     'ph':    _round(r.WaterPH, 2) if r else None,

@@ -244,6 +244,25 @@ class HidrometViewsTest(TestCase):
                          {'level': False, 'ph': False, 'tw': False, 'th': True, 'rain': False,
                           'rad': False, 'ws': True, 'wd': False})
 
+    def test_db_trigger_converts_mm_on_insert(self):
+        from django.db import connection
+        self.station.LevelTare = 6.141
+        self.station.save()
+        with connection.cursor() as cur:
+            # Como un cliente antiguo: LV en mm y altura calculada sin convertir
+            cur.execute('INSERT INTO hidromet_hydroreading ("Station_id","DateCreate","RawDistance","WaterLevel") '
+                        'VALUES (%s, now(), %s, %s) RETURNING id', [self.station.pk, 2662.2, 6.141 - 2662.2])
+            mm_id = cur.fetchone()[0]
+            cur.execute('INSERT INTO hidromet_hydroreading ("Station_id","DateCreate","RawDistance","WaterLevel") '
+                        'VALUES (%s, now(), %s, %s) RETURNING id', [self.station.pk, 2.5, 3.641])
+            m_id = cur.fetchone()[0]
+        r = HydroReading.objects.get(pk=mm_id)
+        self.assertAlmostEqual(r.RawDistance, 2.6622)
+        self.assertAlmostEqual(r.WaterLevel, 3.4788)
+        r = HydroReading.objects.get(pk=m_id)          # ya en metros: sin cambios
+        self.assertAlmostEqual(r.RawDistance, 2.5)
+        self.assertAlmostEqual(r.WaterLevel, 3.641)
+
     def test_public_pages_render_anonymous(self):
         self.client.logout()
         resp = self.client.get(reverse('hidromet:public'))
