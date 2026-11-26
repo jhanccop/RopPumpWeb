@@ -28,7 +28,7 @@ Inbound payload (type = "hydroStationData"):
   {"type":"hydroStationData","mac":"AA:BB:CC:DD:EE:FF",
    "conn":"LTE","timestamp":"2026-10-02T19:53:28",
    "T":21.3,"H":87.7,"WD":106.5,"WV":1.10,"PR":0.4,"RAD":260,
-   "LV":1.235,"PH":7.42,"TW":14.8,"vB":3.92}
+   "LV":2664.0,"PH":7.42,"TW":14.8,"vB":3.92}
 
   Campos:
     conn      → TypeConn          (WIFI | LTE)
@@ -39,8 +39,9 @@ Inbound payload (type = "hydroStationData"):
     WV        → WindSpeed         (m/s)
     PR        → Precipitation     (mm acumulados en el intervalo)
     RAD       → SolarRadiation    (W/m²)
-    LV        → RawDistance       (m, distancia del sensor —montado arriba— a la superficie del agua)
-                → WaterLevel        (m, altura del flujo = LevelTare de la estación − LV)
+    LV        → RawDistance       (el sensor la envía en mm; se guarda en m = LV / 1000.
+                                   Distancia del sensor —montado arriba— a la superficie del agua)
+                → WaterLevel        (m, altura del flujo = LevelTare de la estación − RawDistance)
     PH        → WaterPH           (0–14)
     TW        → WaterTemperature  (°C)
     vB        → VoltageBattery    (V)
@@ -82,6 +83,7 @@ CLIENT_ID      = f"hidromet-{random.randint(0, 9999)}"
 USERNAME       = "jhanccop"
 PASSWORD       = "jhanccop1"
 
+LV_TO_M = 0.001            # el sensor de nivel envía LV en milímetros; en BD se guarda en metros
 DEVICE_TZ = timezone.utc   # el firmware envía "timestamp" en UTC (reloj sincronizado por NTP / LTE)
 
 TOPIC_SUB  = "jhpAI/HIDROMET/#"
@@ -246,7 +248,8 @@ def _handle_data(client, data):
     _reply(client, mac, st)
     station_id, tare = st["id"], st["LevelTare"]
 
-    raw_distance = _float(data.get("LV"))
+    lv_mm        = _float(data.get("LV"))
+    raw_distance = round(lv_mm * LV_TO_M, 4) if lv_mm is not None else None   # mm → m
     water_level  = (round(tare - raw_distance, 4)
                     if tare is not None and raw_distance is not None else None)
 
@@ -276,7 +279,7 @@ def _handle_data(client, data):
     )
     print(
         f"[hm-data] saved  station={station_id}  device={local_ts}"
-        f"  LV={raw_distance}  tara={tare}  flujo={water_level}  PH={data.get('PH')}  TW={data.get('TW')}  T={data.get('T')}"
+        f"  LV={lv_mm} mm → {raw_distance} m  tara={tare}  flujo={water_level}  PH={data.get('PH')}  TW={data.get('TW')}  T={data.get('T')}"
     )
 
 
@@ -348,4 +351,5 @@ if __name__ == "__main__":
     threading.Thread(target=_worker, args=(client,), daemon=True).start()
 
     print(f"[HIDROMET client] connecting to {BROKER_ADDRESS}:{BROKER_PORT} ...")
+    print(f"[HIDROMET client] nivel: LV llega en mm → se guarda en m (× {LV_TO_M})")
     client.loop_forever()

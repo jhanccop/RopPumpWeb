@@ -10,6 +10,7 @@
             <div class="kpi-unit">m{% if latest.level_state == 'critical' %} · CRÍTICO{% elif latest.level_state == 'warning' %} · ALERTA{% endif %}</div>
         </div>
     </div>
+    {% if not public_view %}
     <div class="col-6 col-md-3">
         <div class="kpi" style="border-color:#78909c;">
             <div class="kpi-label">📏 Distancia medida</div>
@@ -17,6 +18,7 @@
             <div class="kpi-unit">m · tara {% if station.LevelTare is not None %}{{ station.LevelTare|floatformat:3 }} m{% else %}sin configurar{% endif %}</div>
         </div>
     </div>
+    {% endif %}
     {% endif %}
     {% if station.HasWaterPH %}
     <div class="col-6 col-md-3">
@@ -88,6 +90,7 @@
         </div>
     </div>
     {% endif %}
+    {% if not public_view %}
     <div class="col-6 col-md-3">
         <div class="kpi" style="border-color:#2f855a;">
             <div class="kpi-label">🔋 Batería</div>
@@ -95,11 +98,12 @@
             <div class="kpi-unit">V{% if latest.TypeConn %} · {{ latest.TypeConn }}{% endif %}</div>
         </div>
     </div>
+    {% endif %}
 </div>
 <p class="text-xxs text-secondary mt-2 mb-0"><i class="fas fa-clock me-1"></i>Última lectura: {{ latest.DateCreate|lima_date:"d/m/Y H:i" }}</p>
 {% else %}
 <div class="text-center text-secondary py-4">
-    <i class="fas fa-water d-block mb-2" style="font-size:2rem;opacity:.25;"></i>
+    <i class="fas fa-tint d-block mb-2" style="font-size:2rem;opacity:.25;"></i>
     <p class="text-sm mb-0">Esta estación aún no tiene lecturas.</p>
 </div>
 {% endif %}

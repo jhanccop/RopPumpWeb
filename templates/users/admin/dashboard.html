@@ -135,11 +135,13 @@
 <!-- ── OILFIELD IoT Section ───────────────────────────────────────────────── -->
 {% if request.user|has_app:'oilfield' %}
 <div class="row mb-4">
-    <div class="col-12 mb-3">
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge bg-gradient-info px-3 py-2" style="font-size:.78rem;">
+    <!-- Cabecera de sección: margen extra porque el ícono de las tarjetas sobresale 1.5rem -->
+    <div class="col-12 mb-4 pb-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge bg-gradient-info px-3 py-2 flex-shrink-0" style="font-size:.78rem;">
                 <i class="fas fa-industry me-1"></i>OILFIELD — Dispositivos IoT
             </span>
+            <div class="flex-grow-1" style="height:1px; background:rgba(52,71,103,.15);"></div>
         </div>
     </div>
 
@@ -230,11 +232,13 @@
 <!-- ── HIDROMET Section ───────────────────────────────────────────────────── -->
 {% if request.user|has_app:'hidromet' %}
 <div class="row mb-4">
-    <div class="col-12 mb-3">
-        <div class="d-flex align-items-center gap-2">
-            <span class="badge px-3 py-2" style="font-size:.78rem; background:linear-gradient(195deg,#29b6f6,#0277bd);">
-                <i class="fas fa-water me-1"></i>HIDROMET — Red Hidrometeorológica
+    <!-- Cabecera de sección: margen extra porque el ícono de las tarjetas sobresale 1.5rem -->
+    <div class="col-12 mb-4 pb-3">
+        <div class="d-flex align-items-center gap-3">
+            <span class="badge px-3 py-2 flex-shrink-0" style="font-size:.78rem; background:linear-gradient(195deg,#29b6f6,#0277bd);">
+                <i class="fas fa-tint me-1"></i>HIDROMET — Red Hidrometeorológica
             </span>
+            <div class="flex-grow-1" style="height:1px; background:rgba(52,71,103,.15);"></div>
         </div>
     </div>
 
@@ -266,7 +270,7 @@
         <div class="card">
             <div class="card-header p-3 pt-2">
                 <div class="icon icon-lg icon-shape {% if hm_level_alerts %}bg-gradient-danger shadow-danger{% else %}bg-gradient-success shadow-success{% endif %} text-center border-radius-xl mt-n4 position-absolute d-flex align-items-center justify-content-center">
-                    <i class="fas fa-water text-white" style="font-size:1.3rem;"></i>
+                    <i class="fas fa-tint text-white" style="font-size:1.3rem;"></i>
                 </div>
                 <div class="text-end pt-1">
                     <p class="text-sm mb-0">Alertas de nivel</p>
@@ -535,7 +539,7 @@
                    onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
                     <div class="icon icon-sm icon-shape d-flex align-items-center justify-content-center me-3 shadow border-radius-md flex-shrink-0"
                          style="background:rgba(255,255,255,.2);">
-                        <i class="fas fa-water text-white" style="font-size:.8rem;"></i>
+                        <i class="fas fa-tint text-white" style="font-size:.8rem;"></i>
                     </div>
                     <div>
                         <p class="mb-0 text-white text-sm font-weight-bold">Dashboard Hidromet</p>

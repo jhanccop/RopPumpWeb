@@ -40,7 +40,7 @@
                                 <span class="badge hm-status hm-status-{{ station.Status|slugify }}">{{ station.get_Status_display }}</span>
                             </h5>
                             <p class="text-white text-sm mb-0 opacity-9">
-                                <i class="fas fa-water me-1"></i>{{ station.get_WaterBodyType_display }}{% if station.WaterBodyName %}: {{ station.WaterBodyName }}{% endif %}
+                                <i class="fas fa-tint me-1"></i>{{ station.get_WaterBodyType_display }}{% if station.WaterBodyName %}: {{ station.WaterBodyName }}{% endif %}
                                 {% if station.Description %}<span class="opacity-8"> · {{ station.Description }}</span>{% endif %}
                             </p>
                         </div>
@@ -66,13 +66,18 @@
                 <!-- Fila 1: animación (o mapa) + lectura actual -->
                 <div class="row g-3">
                     <div class="col-xl-8">
-                        <p class="hm-section mb-2"><i class="fas fa-water me-1"></i> Estación en vivo — sensores habilitados</p>
+                        <p class="hm-section mb-2"><i class="fas fa-tint me-1"></i> Estación en vivo — sensores habilitados</p>
                         {% include 'HIDROMET/includes/hm_river.html' %}
                     </div>
 
                     <div class="col-xl-4">
                         <div class="hm-panel h-100">
-                            <p class="hm-section mb-2"><i class="fas fa-satellite-dish me-1"></i> Lectura actual</p>
+                            <div class="d-flex align-items-baseline justify-content-between flex-wrap gap-1 mb-2">
+                                <p class="hm-section mb-0"><i class="fas fa-signal me-1"></i> Último registro</p>
+                                <span class="text-xs font-weight-bold text-dark" title="Hora del servidor (Lima)">
+                                    <i class="fas fa-server me-1 text-secondary"></i>{% if latest %}{{ latest.DateCreate|lima_date:"d/m/Y H:i:s" }}{% else %}—{% endif %}
+                                </span>
+                            </div>
 
                             {% if station.HasWaterLevel %}
                             <div class="d-flex align-items-end gap-3 mb-1">
@@ -177,13 +182,13 @@
                             <div class="col-12">
                                 <p class="hm-label mb-1">Sensores</p>
                                 <div class="d-flex flex-wrap gap-1">
-                                    <span class="hm-sensor {% if station.HasWaterLevel %}on{% endif %}"><i class="fas fa-water me-1"></i>Nivel de agua</span>
+                                    <span class="hm-sensor {% if station.HasWaterLevel %}on{% endif %}"><i class="fas fa-tint me-1"></i>Nivel de agua</span>
                                     <span class="hm-sensor {% if station.HasWaterPH %}on{% endif %}"><i class="fas fa-flask me-1"></i>pH agua</span>
-                                    <span class="hm-sensor {% if station.HasWaterTemp %}on{% endif %}"><i class="fas fa-temperature-low me-1"></i>T agua</span>
+                                    <span class="hm-sensor {% if station.HasWaterTemp %}on{% endif %}"><i class="fas fa-thermometer-quarter me-1"></i>T agua</span>
                                     <span class="hm-sensor {% if station.HasTempHumidity %}on{% endif %}"><i class="fas fa-thermometer-half me-1"></i>T y humedad</span>
-                                    <span class="hm-sensor {% if station.HasPrecipitation %}on{% endif %}"><i class="fas fa-cloud-rain me-1"></i>Precipitación</span>
+                                    <span class="hm-sensor {% if station.HasPrecipitation %}on{% endif %}"><i class="fas fa-umbrella me-1"></i>Precipitación</span>
                                     <span class="hm-sensor {% if station.HasSolarRadiation %}on{% endif %}"><i class="fas fa-sun me-1"></i>Radiación</span>
-                                    <span class="hm-sensor {% if station.HasWindSpeed %}on{% endif %}"><i class="fas fa-wind me-1"></i>Vel. viento</span>
+                                    <span class="hm-sensor {% if station.HasWindSpeed %}on{% endif %}"><i class="fas fa-flag me-1"></i>Vel. viento</span>
                                     <span class="hm-sensor {% if station.HasWindDirection %}on{% endif %}"><i class="fas fa-compass me-1"></i>Dir. viento</span>
                                 </div>
                             </div>
@@ -298,7 +303,7 @@
             className: '', iconSize: [26, 26], iconAnchor: [13, 13],
             html: '<div style="background:#0288d1;width:26px;height:26px;border-radius:50%;border:3px solid #fff;' +
                   'box-shadow:0 2px 8px rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;">' +
-                  '<i class="fas fa-water" style="color:#fff;font-size:10px;"></i></div>',
+                  '<i class="fas fa-tint" style="color:#fff;font-size:10px;"></i></div>',
         }),
     }).addTo(map).bindPopup('<b>{{ station.StationName|escapejs }}</b>');
     map.setView([lat, lon], 12);

@@ -131,9 +131,9 @@ class CompanyMixin(object):
 
 
 class CompanyStationMixin(CompanyMixin):
-    """Restringe las vistas de detalle/edición a las estaciones de la compañía del usuario."""
+    """Restringe detalle/edición a las estaciones visibles para el usuario (superadmin: todas)."""
     def get_queryset(self):
-        return HydroStation.objects.get_by_company(self.get_company_name())
+        return HydroStation.objects.for_user(self.request.user)
 
 
 # =================== PUBLIC VIEWS ===========================
@@ -187,6 +187,9 @@ class PublicHydroDetailView(TemplateView):
             'show_all': show_all,
             'total_readings': len(readings),
             'latest': HydroReading.objects.get_latest_by_station(station.id),
+            # Acceso público: sin datos técnicos del equipo (tara, distancia medida, batería, conexión)
+            'public_view': True,
+            'chart_battery': '[]',
         })
         return context
 
@@ -197,10 +200,9 @@ class DashboardView(HidrometAccessMixin, CompanyMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        company_name = self.get_company_name()
-
-        stations = list(HydroStation.objects.list_by_company(company_name))
-        latest_readings = list(HydroReading.objects.get_latest_per_station(company_name))
+        user_stations = HydroStation.objects.for_user(self.request.user)
+        stations = list(HydroStation.objects.list_for_user(self.request.user))
+        latest_readings = list(HydroReading.objects.get_latest_per_station(stations=user_stations))
         latest_by_station = {r.Station.id: r for r in latest_readings}
 
         context['stations_geojson'] = _stations_geojson(stations, latest_by_station)
@@ -221,7 +223,7 @@ class StationListView(HidrometAccessMixin, CompanyMixin, ListView):
     context_object_name = 'stations'
 
     def get_queryset(self):
-        return HydroStation.objects.list_by_company(self.get_company_name())
+        return HydroStation.objects.list_for_user(self.request.user)
 
 
 class StationAddView(HidrometAccessMixin, CompanyMixin, CreateView):
@@ -304,9 +306,8 @@ class ReadingListView(HidrometAccessMixin, CompanyMixin, ListView):
     context_object_name = 'readings'
 
     def get_queryset(self):
-        qs = HydroReading.objects.filter(
-            Station__Owner__CompanyId__CompanyName=self.get_company_name()
-        ).select_related('Station').order_by('-DateCreate')
+        qs = HydroReading.objects.for_user(self.request.user) \
+            .select_related('Station').order_by('-DateCreate')
         station_id = self.request.GET.get('station')
         if station_id:
             qs = qs.filter(Station__id=station_id)
@@ -314,7 +315,7 @@ class ReadingListView(HidrometAccessMixin, CompanyMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        context['stations'] = HydroStation.objects.list_by_company(self.get_company_name())
+        context['stations'] = HydroStation.objects.list_for_user(self.request.user)
         context['filter_station'] = self.request.GET.get('station', '')
         return context
 
@@ -377,9 +378,7 @@ class ReportView(HidrometAccessMixin, CompanyMixin, FormView):
                 station.id, date_from, date_to
             ).order_by('DateCreate').values('Station__StationName', 'DateCreate', *READING_FIELDS)
         else:
-            readings = HydroReading.objects.get_range_by_company(
-                self.get_company_name(), date_from, date_to
-            )
+            readings = HydroReading.objects.get_range_for_user(self.request.user, date_from, date_to)
 
         if 'download' in self.request.POST:
             return self._csv_response(readings, date_from, date_to)

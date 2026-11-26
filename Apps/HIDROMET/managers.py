@@ -23,7 +23,28 @@ READING_FIELDS = (
 )
 
 
+_STATION_LIST_FIELDS = (
+    'id', 'StationName', 'Description', 'MacAddress',
+    'Latitude', 'Longitude', 'Altitude',
+    'WaterBodyType', 'WaterBodyName',
+    'LevelTare', 'LevelWarning', 'LevelCritical',
+    'Status',
+    'HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation', 'HasWindSpeed', 'HasWindDirection',
+    'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp',
+    'Owner__CompanyId__CompanyName',
+)
+
+
 class HydroStationManager(models.Manager):
+
+    def for_user(self, user):
+        """Estaciones visibles para el usuario: superadmin → todas; resto → las de su compañía."""
+        if user.is_superadmin:
+            return self.all()
+        return self.filter(Owner__CompanyId=user.CompanyId_id) if user.CompanyId_id else self.none()
+
+    def list_for_user(self, user):
+        return self.for_user(user).values(*_STATION_LIST_FIELDS).order_by('StationName')
 
     def get_by_company(self, company_name):
         return self.filter(
@@ -60,6 +81,19 @@ class HydroReadingManager(models.Manager):
             DateCreate__lt=end,
         ).order_by('-DateCreate')
 
+    def for_user(self, user):
+        from .models import HydroStation
+        return self.filter(Station__in=HydroStation.objects.for_user(user))
+
+    def get_range_for_user(self, user, date_from, date_to):
+        start, end = lima_day_bounds(date_from, date_to)
+        return self.for_user(user).filter(
+            DateCreate__gte=start,
+            DateCreate__lt=end,
+        ).values(
+            'id', 'Station__StationName', 'DateCreate', *READING_FIELDS,
+        ).order_by('Station__StationName', 'DateCreate')
+
     def get_range_by_company(self, company_name, date_from, date_to):
         start, end = lima_day_bounds(date_from, date_to)
         return self.filter(
@@ -70,10 +104,12 @@ class HydroReadingManager(models.Manager):
             'id', 'Station__StationName', 'DateCreate', *READING_FIELDS,
         ).order_by('Station__StationName', 'DateCreate')
 
-    def get_latest_per_station(self, company_name=None):
-        """Última lectura de cada estación (de una compañía, o de todas las activas)."""
+    def get_latest_per_station(self, company_name=None, stations=None):
+        """Última lectura de cada estación (de un queryset de estaciones, de una compañía, o de todas las activas)."""
         qs = self.all()
-        if company_name:
+        if stations is not None:
+            qs = qs.filter(Station__in=stations)
+        elif company_name:
             qs = qs.filter(Station__Owner__CompanyId__CompanyName=company_name)
         else:
             qs = qs.filter(Station__Status='Active')

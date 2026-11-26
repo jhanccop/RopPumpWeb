@@ -13,13 +13,13 @@
     </div>
 </div>
 
-<div class="row g-3 mb-3 hm-chart-row">
+<div class="row gx-3 gy-5 mb-3 hm-chart-row"><!-- gy-5: el encabezado flotante (mt-n4) no se monta sobre la tarjeta de arriba -->
     {% if station.HasWaterLevel %}
     <div class="col-lg-6">
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                 <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#01579b,#0288d1);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-water me-2"></i>Altura del flujo (m)</h6>
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-tint me-2"></i>Altura del flujo (m)</h6>
                 </div>
             </div>
             <div class="card-body"><div id="chart-level" style="height:260px;"></div></div>
@@ -45,7 +45,7 @@
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                 <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#006064,#00acc1);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-temperature-low me-2"></i>Temperatura del agua</h6>
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-thermometer-quarter me-2"></i>Temperatura del agua</h6>
                 </div>
             </div>
             <div class="card-body"><div id="chart-twater" style="height:260px;"></div></div>
@@ -71,7 +71,7 @@
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                 <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#1a5276,#2980b9);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-cloud-rain me-2"></i>Precipitación (mm)</h6>
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-umbrella me-2"></i>Precipitación (mm)</h6>
                 </div>
             </div>
             <div class="card-body"><div id="chart-rain" style="height:260px;"></div></div>
@@ -97,7 +97,7 @@
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
                 <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#1c2833,#4a5568);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-wind me-2"></i>{% if station.HasWindSpeed and station.HasWindDirection %}Velocidad y dirección del viento{% elif station.HasWindSpeed %}Velocidad del viento{% else %}Dirección del viento{% endif %}</h6>
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-flag me-2"></i>{% if station.HasWindSpeed and station.HasWindDirection %}Velocidad y dirección del viento{% elif station.HasWindSpeed %}Velocidad del viento{% else %}Dirección del viento{% endif %}</h6>
                 </div>
             </div>
             <div class="card-body"><div id="chart-wind" style="height:260px;"></div></div>
@@ -105,6 +105,7 @@
     </div>
     {% endif %}
 
+    {% if not public_view %}
     <div class="col-lg-6">
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
@@ -115,4 +116,5 @@
             <div class="card-body"><div id="chart-bat" style="height:260px;"></div></div>
         </div>
     </div>
+    {% endif %}
 </div>

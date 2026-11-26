@@ -167,6 +167,83 @@ class HidrometViewsTest(TestCase):
         self.assertEqual(self._update_station(LevelTare='-1').status_code, 200)
         self.assertEqual(self._update_station(recalc_history='on').status_code, 200)  # sin tara
 
+    def test_superadmin_sees_all_companies(self):
+        # Superadmin de otra compañía (sin la app asignada): ve las estaciones de todas las compañías
+        su = User.objects.create_user('boss', 'boss@test.com', 'pass1234', CompanyId=self.outsider.CompanyId)
+        su.is_superuser = True
+        su.save()
+        self.client.force_login(su)
+        resp = self.client.get(reverse('hidromet:station_list'))
+        self.assertContains(resp, 'Rio Vilcanota')
+        self.assertContains(resp, 'HydroCo')
+        self.assertContains(resp, 'Ajena')
+        self.assertEqual(self.client.get(reverse('hidromet:station_detail', args=[self.station.pk])).status_code, 200)
+        resp = self.client.get(reverse('hidromet:dashboard'))
+        self.assertEqual(len(resp.context['stations']), 2)
+        resp = self.client.get(reverse('hidromet:reading_list'))
+        self.assertEqual(len(resp.context['readings']), 3)
+
+        # Un admin normal sigue viendo solo su compañía
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse('hidromet:station_list'))
+        self.assertContains(resp, 'Rio Vilcanota')
+        self.assertNotContains(resp, 'Ajena')
+
+    def test_public_detail_hides_sensitive_data(self):
+        self.station.LevelTare = 5.432
+        self.station.save()
+        HydroReading.objects.create(Station=self.station, DateCreate=datetime.utcnow(), RawDistance=1.987,
+                                    VoltageBattery=3.777, TypeConn='LTE', Temperature=18.5)
+        self.client.logout()
+        resp = self.client.get(reverse('hidromet:public_detail', args=[self.station.pk]))
+        html = resp.content.decode()
+        self.assertContains(resp, 'id="hm-river"')
+        self.assertContains(resp, 'data-public="1"')
+        for attr in ('data-tare=""', 'data-raw=""', 'data-bat=""'):
+            self.assertIn(attr, html)
+        for secret in ('5.432', '1.987', '3.777', 'AA:BB:CC:DD:EE:FF', 'Distancia medida', 'id="chart-bat"'):
+            self.assertNotIn(secret, html)
+        self.assertEqual(self._chart_json(resp)['bat'], [])
+        # La vista privada sí conserva esos datos
+        self.client.force_login(self.user)
+        resp = self.client.get(reverse('hidromet:station_detail', args=[self.station.pk]))
+        self.assertContains(resp, 'data-public="0"')
+        self.assertContains(resp, 'data-tare="5.432000"')
+
+    def test_wind_compass(self):
+        from .templatetags.hidromet_tags import wind_compass
+        cases = {0: 'N', 5: 'N', 11.3: 'NNE', 45: 'NE', 90: 'E', 135: 'SE', 180: 'S', 200: 'SSO',
+                 225: 'SO', 270: 'O', 311: 'NO', 315: 'NO', 326.3: 'NNO', 350: 'N', 360: 'N'}
+        for deg, name in cases.items():
+            self.assertEqual(wind_compass(deg), name, deg)
+        self.assertIsNone(wind_compass(None))
+
+    def test_disabled_variables_have_no_chart_or_column(self):
+        st = HydroStation.objects.create(
+            Owner=self.user, StationName='Solo T y viento', HasTempHumidity=True, HasWindSpeed=True,
+            HasWindDirection=False, HasPrecipitation=False, HasSolarRadiation=False,
+            HasWaterLevel=False, HasWaterPH=False, HasWaterTemp=False,
+        )
+        HydroReading.objects.create(Station=st, DateCreate=datetime.utcnow(), Temperature=20, Humidity=50,
+                                    WindSpeed=2, WindDirection=90, Precipitation=1, SolarRadiation=300)
+        # Vista privada: sin gráficos ni columnas de precipitación, radiación ni nivel
+        html = self.client.get(reverse('hidromet:station_detail', args=[st.pk])).content.decode()
+        for absent in ('id="chart-rain"', 'id="chart-rad"', 'id="chart-level"', 'id="chart-ph"', 'Prec mm', 'Rad W/m²', 'Altura flujo m'):
+            self.assertNotIn(absent, html, absent)
+        for present in ('id="chart-temp-hum"', 'id="chart-wind"', 'Velocidad del viento'):
+            self.assertIn(present, html, present)
+        # Vista pública: igual, y la tabla JS solo recibe las variables habilitadas
+        self.client.logout()
+        resp = self.client.get(reverse('hidromet:public_detail', args=[st.pk]))
+        html = resp.content.decode()
+        for absent in ('id="chart-rain"', 'id="chart-rad"', 'id="chart-level"'):
+            self.assertNotIn(absent, html, absent)
+        cfg = html[html.index('id="hm-table-cfg"'):]
+        cfg = json.loads(cfg[cfg.index('>') + 1:cfg.index('</script>')])
+        self.assertEqual({k: v for k, v in cfg.items() if k != 'file'},
+                         {'level': False, 'ph': False, 'tw': False, 'th': True, 'rain': False,
+                          'rad': False, 'ws': True, 'wd': False})
+
     def test_public_pages_render_anonymous(self):
         self.client.logout()
         resp = self.client.get(reverse('hidromet:public'))

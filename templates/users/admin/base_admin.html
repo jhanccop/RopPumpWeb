@@ -12,6 +12,11 @@
         <link rel="stylesheet" href="{% static 'assets/css/font-awesome.min.css' %}" />
     <script src="{% static 'assets/js/jquery-1.12.4.js' %}"></script>
 <link id="pagestyle" href="{% static 'assets/css/material-dashboard.css' %}" rel="stylesheet" />
+    <style>
+        /* El tema desplaza los íconos con top:31%/30%/4px (pensado para cuadros sin flex);
+           en los cuadros que ya centran con flexbox ese desplazamiento los saca del centro. */
+        .icon-shape.d-flex i { top: 0; line-height: 1; }
+    </style>
     {% block extra_css %}{% endblock extra_css %}
 </head>
 
@@ -147,7 +152,7 @@
                     <a class="nav-link text-white {% if request.resolver_match.app_name == 'hidromet' %}active bg-gradient-primary{% endif %}"
                        href="{% url 'hidromet:dashboard' %}">
                         <div class="text-white text-center me-2 d-flex align-items-center justify-content-center" style="min-width:1.8rem;">
-                            <i class="fas fa-water"></i>
+                            <i class="fas fa-tint"></i>
                         </div>
                         <span class="nav-link-text ms-1">Hidromet</span>
                     </a>

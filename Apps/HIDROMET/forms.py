@@ -124,9 +124,7 @@ class HydroReadingForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request')
         super(HydroReadingForm, self).__init__(*args, **kwargs)
-        self.fields['Station'].queryset = HydroStation.objects.get_by_company(
-            self.request.user.CompanyId.CompanyName
-        )
+        self.fields['Station'].queryset = HydroStation.objects.for_user(self.request.user)
 
     def clean_WaterPH(self):
         ph = self.cleaned_data.get('WaterPH')
@@ -160,9 +158,7 @@ class ReportFilterForm(forms.Form):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request')
         super(ReportFilterForm, self).__init__(*args, **kwargs)
-        self.fields['station'].queryset = HydroStation.objects.get_by_company(
-            self.request.user.CompanyId.CompanyName
-        )
+        self.fields['station'].queryset = HydroStation.objects.for_user(self.request.user)
 
     def clean(self):
         cleaned = super().clean()

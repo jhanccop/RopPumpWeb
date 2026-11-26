@@ -8,7 +8,7 @@ def add_hidromet(apps, schema_editor):
         defaults={
             'Name': 'Hidrometeorología',
             'Description': 'Red de estaciones hidrometeorológicas (ríos, cuencas y quebradas)',
-            'Icon': 'fas fa-water',
+            'Icon': 'fas fa-tint',
             'DashboardUrl': '/hidromet/',
             'IsActive': True,
         },
