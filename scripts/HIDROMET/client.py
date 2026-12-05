@@ -71,7 +71,7 @@ import os
 import queue
 import random
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import psycopg2
 import paho.mqtt.client as mqtt
@@ -161,6 +161,40 @@ def _parse_device_timestamp(raw):
         except ValueError:
             continue
     return None
+
+
+# ── Validación / estimación de la hora del dispositivo ───────
+# El reloj del equipo a veces trae fechas imposibles. Caso real: el firmware
+# sincroniza el DS3231 con AT+CCLK? del SIM800 (syncTimeFromInternetLTE); si la red
+# no envió la hora (NITZ), el reloj del modem está en su valor de fábrica
+# 01/01/2004 y la función lo acepta como válido. La lectura del ciclo siguiente
+# llega fechada "2004-01-01 ..." hasta que una sincronización buena lo corrige.
+#
+# Una marca se acepta si no está en el futuro (con margen) ni es más antigua que lo
+# que puede guardar el buffer del equipo. Si no, se estima:
+#   · si la estación envió algo hace poco (flujo normal o volcado de pendientes):
+#     hora de dispositivo anterior + intervalo de lectura, sin pasar de la recepción;
+#   · si no (primer mensaje tras un corte): la hora de recepción del servidor.
+_FUTURE_TOL      = timedelta(minutes=15)
+_MAX_BUFFER_AGE  = timedelta(days=14)
+
+
+def _device_ts_ok(dev, server_dt):
+    return dev is not None and server_dt - _MAX_BUFFER_AGE <= dev <= server_dt + _FUTURE_TOL
+
+
+def _estimate_device_ts(station_id, server_dt, interval_min):
+    rows = db_get(
+        """SELECT "LocalTimestamp", "DateCreate" FROM "hidromet_hydroreading"
+           WHERE "Station_id" = %s ORDER BY "id" DESC LIMIT 1""",
+        (station_id,),
+    )
+    if rows and rows[0][0] is not None and rows[0][1] is not None:
+        prev_dev, prev_srv = rows[0]
+        interval = timedelta(minutes=interval_min)
+        if server_dt - prev_srv <= 2 * interval:
+            return min(prev_dev + interval, server_dt)
+    return server_dt
 
 
 # ── Handlers ──────────────────────────────────────────────────
@@ -254,7 +288,12 @@ def _handle_data(client, data):
                     if tare is not None and raw_distance is not None else None)
 
     server_dt = datetime.now(timezone.utc)
-    local_ts  = _parse_device_timestamp(data.get("timestamp"))
+    raw_ts    = data.get("timestamp")
+    local_ts  = _parse_device_timestamp(raw_ts)
+    if not _device_ts_ok(local_ts, server_dt):
+        local_ts = _estimate_device_ts(station_id, server_dt, _timesleep_int(st["TimeSleep"]))
+        print(f"[hm-data] WARNING: timestamp no válido {raw_ts!r} (station={station_id}); "
+              f"estimado → {local_ts:%Y-%m-%d %H:%M:%S} UTC")
     db_exec(
         """INSERT INTO "hidromet_hydroreading"
            ("Station_id","DateCreate","LocalTimestamp","TypeConn",

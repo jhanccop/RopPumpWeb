@@ -15,7 +15,7 @@ def _fmt_lima(dt):
         return '—'
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=dt_utc.utc)
-    return dt.astimezone(_LIMA_TZ).strftime('%Y-%m-%d %H:%M')
+    return dt.astimezone(_LIMA_TZ).strftime('%d-%m-%Y %H:%M:%S')
 
 
 # =================== Hydro Station =====================
@@ -76,11 +76,19 @@ class HydroReadingResource(resources.ModelResource):
 class HydroReadingAdmin(ImportExportModelAdmin):
     resource_class = HydroReadingResource
 
+    @admin.display(description='Fecha servidor (Lima)', ordering='DateCreate')
+    def DateCreateLima(self, obj):
+        return _fmt_lima(obj.DateCreate)
+
+    @admin.display(description='Fecha dispositivo (Lima)', ordering='LocalTimestamp')
+    def LocalTimestampLima(self, obj):
+        return _fmt_lima(obj.LocalTimestamp)
+
     list_display = (
         'id',
         'Station',
-        'DateCreate',
-        'LocalTimestamp',
+        'DateCreateLima',
+        'LocalTimestampLima',
         'Temperature',
         'Humidity',
         'WindDirection',

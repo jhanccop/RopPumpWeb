@@ -127,7 +127,8 @@ AUTH_USER_MODEL = 'users.User'
 # Internationalization
 # https://docs.djangoproject.com/en/3.2/topics/i18n/
 
-DATETIME_FORMAT = '%d-%m-%Y %H:%M:%S'
+# Formato de Django (no strftime): d=día, m=mes, Y=año, H=hora, i=minutos, s=segundos
+DATETIME_FORMAT = 'd-m-Y H:i:s'
 
 LANGUAGE_CODE = 'en-us'
 

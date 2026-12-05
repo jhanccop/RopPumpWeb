@@ -190,9 +190,9 @@ class PublicHydroDetailView(TemplateView):
             'show_all': show_all,
             'total_readings': len(readings),
             'latest': HydroReading.objects.get_latest_by_station(station.id),
-            # Acceso público: sin datos técnicos del equipo (tara, distancia medida, batería, conexión)
+            # Acceso público: sin datos técnicos del equipo (tara, distancia medida, conexión).
+            # El gráfico de batería sí se muestra.
             'public_view': True,
-            'chart_battery': '[]',
         })
         return context
 
