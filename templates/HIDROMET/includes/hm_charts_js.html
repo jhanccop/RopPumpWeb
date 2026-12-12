@@ -24,7 +24,32 @@
 </script>
 <script>
 (function () {
-    var D = JSON.parse(document.getElementById('hm-data').textContent);
+    var RAW = JSON.parse(document.getElementById('hm-data').textContent);
+    var D = RAW;   // series que dibuja render(); se reordenan según el eje elegido
+
+    // Las series llegan ordenadas por hora de RECEPCIÓN. Cuando el equipo reenvía
+    // lecturas pendientes (sin conexión en ciclos anteriores) llegan varias en el mismo
+    // segundo, y ese orden no coincide con el de la hora del DISPOSITIVO: con el eje en
+    // hora del dispositivo la línea iría y volvería. Se reordenan todas las series por
+    // el eje que se va a dibujar (los puntos sin hora de dispositivo quedan al final).
+    var SERIES = ['dates', 'display', 'datesDev', 'displayDev', 'temp', 'hum', 'windDir',
+                  'windSpd', 'rain', 'rad', 'level', 'ph', 'twater', 'bat'];
+    function sortedBy(key) {
+        var k = RAW[key] || [];
+        var idx = k.map(function (_, i) { return i; });
+        idx.sort(function (a, b) {
+            var ka = k[a], kb = k[b];
+            if (ka == null && kb == null) return a - b;
+            if (ka == null) return 1;
+            if (kb == null) return -1;
+            return ka < kb ? -1 : ka > kb ? 1 : a - b;   // "YYYY-MM-DD HH:MM:SS" ordena como texto
+        });
+        var out = Object.assign({}, RAW);
+        SERIES.forEach(function (s) {
+            if (Array.isArray(RAW[s])) out[s] = idx.map(function (i) { return RAW[s][i]; });
+        });
+        return out;
+    }
 
     function hasVal(arr) {
         return arr && arr.some(function (v) { return v !== null && v !== undefined; });
@@ -154,6 +179,7 @@
     function setMode(useDevice) {
         Object.assign(btnDev.style, useDevice ? on : off);
         Object.assign(btnSrv.style, useDevice ? off : on);
+        D = sortedBy(useDevice ? 'datesDev' : 'dates');
         if (useDevice) { render(D.datesDev, D.displayDev); } else { render(D.dates, D.display); }
     }
 

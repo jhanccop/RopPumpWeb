@@ -181,7 +181,7 @@ class PublicHydroDetailView(TemplateView):
         if not show_all:
             start, _ = lima_day_bounds(_today_lima() - timedelta(days=days), _today_lima())
             qs = qs.filter(DateCreate__gte=start)
-        readings = list(qs.order_by('DateCreate').values(*_SERIES_FIELDS))
+        readings = list(qs.order_by('DateCreate', 'id').values(*_SERIES_FIELDS))
 
         context.update(_chart_context(readings))
         context.update({
@@ -291,7 +291,7 @@ class StationDetailView(HidrometAccessMixin, CompanyStationMixin, DetailView):
 
         readings = list(
             HydroReading.objects.get_range_by_station(station.id, date_from, _today_lima())
-            .order_by('DateCreate').values(*_SERIES_FIELDS)
+            .order_by('DateCreate', 'id').values(*_SERIES_FIELDS)
         )
         context.update(_chart_context(readings))
         all_readings = HydroReading.objects.filter(Station=station)
@@ -379,7 +379,7 @@ class ReportView(HidrometAccessMixin, CompanyMixin, FormView):
         if station:
             readings = HydroReading.objects.get_range_by_station(
                 station.id, date_from, date_to
-            ).order_by('DateCreate').values('Station__StationName', 'DateCreate', *READING_FIELDS)
+            ).order_by('DateCreate', 'id').values('Station__StationName', 'DateCreate', *READING_FIELDS)
         else:
             readings = HydroReading.objects.get_range_for_user(self.request.user, date_from, date_to)
 
