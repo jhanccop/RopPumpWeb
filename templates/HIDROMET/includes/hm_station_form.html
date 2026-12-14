@@ -192,6 +192,14 @@
         {{ form.HasWindDirection }}<label class="form-check-label ms-3 mb-0">Dirección de viento</label>
       </div>
     </div>
+    <div class="col-12 col-sm-6">
+      <div class="input-group input-group-outline is-filled mb-1">
+        <label class="form-label">Precipitación por vaciada (mm)</label>
+        {{ form.RainMmPerTip }}
+      </div>
+      {% if form.RainMmPerTip.errors %}<p class="text-danger text-xs mb-1">{{ form.RainMmPerTip.errors.0 }}</p>{% endif %}
+      <p class="text-xxs text-secondary mb-3">Pluviómetro de cubeta: precipitación = vaciadas × este valor (Ø130 mm, 4.3 ml → 0.324 mm).</p>
+    </div>
   </div>
 
   <div class="d-flex justify-content-between pt-3 mt-3 border-top">

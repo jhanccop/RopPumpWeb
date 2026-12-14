@@ -61,6 +61,8 @@ class HydroStationAdmin(ImportExportModelAdmin):
             'description': 'Altura del flujo = tara − distancia medida por el sensor (montado arriba).',
         }),
         ('Dispositivo', {'fields': ('MacAddress', 'SimPhone', 'TimeSleep')}),
+        ('Pluviómetro', {'fields': ('RainMmPerTip',),
+                         'description': 'Precipitación = vaciadas (RA) × mm por vaciada.'}),
         ('Sensores', {'fields': ('HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation',
                                  'HasWindSpeed', 'HasWindDirection', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')}),
     )
@@ -93,6 +95,7 @@ class HydroReadingAdmin(ImportExportModelAdmin):
         'Humidity',
         'WindDirection',
         'WindSpeed',
+        'RainTips',
         'Precipitation',
         'SolarRadiation',
         'RawDistance',

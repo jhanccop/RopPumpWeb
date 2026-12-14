@@ -64,7 +64,7 @@
           <hr class="horizontal dark mt-1 mb-3">
 
           <div class="row">
-            {% for field in form %}{% if field.name == 'Temperature' or field.name == 'Humidity' or field.name == 'WindDirection' or field.name == 'WindSpeed' or field.name == 'Precipitation' or field.name == 'SolarRadiation' %}
+            {% for field in form %}{% if field.name == 'Temperature' or field.name == 'Humidity' or field.name == 'WindDirection' or field.name == 'WindSpeed' or field.name == 'RainTips' or field.name == 'SolarRadiation' %}
             <div class="col-6 col-sm-4">
               <div class="input-group input-group-outline mb-3">
                 <label class="form-label">{{ field.label }}</label>

@@ -52,6 +52,11 @@ class HydroStation(models.Model):
     HasTempHumidity = models.BooleanField('Sensor Temperatura y Humedad', default=True)
     HasSolarRadiation = models.BooleanField('Sensor Radiación Solar', default=False)
     HasPrecipitation = models.BooleanField('Sensor Precipitación', default=False)
+    # Pluviómetro de cubeta basculante: Ø colector 130 mm, 4.3 ml por vaciada → 4.3 / (π·65²/1000) ≈ 0.324 mm
+    RainMmPerTip = models.FloatField(
+        'Precipitación por vaciada (mm)', default=0.324,
+        help_text='Lámina de agua equivalente a una vaciada del pluviómetro. Precipitación = vaciadas × este valor.'
+    )
     HasWindSpeed = models.BooleanField('Sensor Velocidad de Viento', default=False)
     HasWindDirection = models.BooleanField('Sensor Dirección de Viento', default=False)
     HasWaterLevel = models.BooleanField('Sensor Nivel de Agua', default=True)
@@ -93,6 +98,12 @@ class HydroStation(models.Model):
     def __str__(self):
         return self.StationName
 
+    def rain_mm(self, tips):
+        """Precipitación (mm) a partir del número de vaciadas del pluviómetro."""
+        if tips is None:
+            return None
+        return round(tips * self.RainMmPerTip, 3)
+
     def flow_height(self, raw_distance):
         """Altura del flujo a partir de la distancia medida por el sensor (desde arriba)."""
         if raw_distance is None or self.LevelTare is None:
@@ -127,7 +138,10 @@ class HydroReading(models.Model):
     Humidity = models.FloatField('Humedad (%)', null=True, blank=True)
     WindDirection = models.FloatField('Dirección del viento (°)', null=True, blank=True)
     WindSpeed = models.FloatField('Velocidad del viento (m/s)', null=True, blank=True)
-    Precipitation = models.FloatField('Precipitación (mm)', null=True, blank=True)
+    RainTips = models.IntegerField('Vaciadas del pluviómetro (n)', null=True, blank=True,
+                                   help_text='Número de vaciadas de la cubeta en el intervalo (campo RA del equipo).')
+    Precipitation = models.FloatField('Precipitación (mm)', null=True, blank=True,
+                                      help_text='Calculada: vaciadas × mm por vaciada de la estación.')
     SolarRadiation = models.FloatField('Radiación solar (W/m²)', null=True, blank=True)
 
     # Hydrological variables
@@ -153,6 +167,9 @@ class HydroReading(models.Model):
         # La altura del flujo se deriva de la distancia medida y la tara vigente de la estación
         if self.RawDistance is not None and self.Station.LevelTare is not None:
             self.WaterLevel = self.Station.flow_height(self.RawDistance)
+        # La precipitación se calcula a partir de las vaciadas del pluviómetro
+        if self.RainTips is not None:
+            self.Precipitation = self.Station.rain_mm(self.RainTips)
         super().save(*args, **kwargs)
 
     @property

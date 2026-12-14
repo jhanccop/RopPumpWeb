@@ -29,6 +29,7 @@ class HydroStationForm(forms.ModelForm):
             'LevelTare',
             'LevelWarning',
             'LevelCritical',
+            'RainMmPerTip',
             'MacAddress',
             'SimPhone',
             'TimeSleep',
@@ -53,6 +54,7 @@ class HydroStationForm(forms.ModelForm):
             'LevelTare': _num('0.001'),
             'LevelWarning': _num('0.01'),
             'LevelCritical': _num('0.01'),
+            'RainMmPerTip': _num('0.001'),
             'MacAddress': forms.TextInput(attrs={'class': _INPUT}),
             'SimPhone': forms.TextInput(attrs={'class': _INPUT, 'type': 'tel'}),
             'TimeSleep': forms.Select(attrs={'class': _INPUT}),
@@ -76,6 +78,16 @@ class HydroStationForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         self.request = kwargs.pop('request')
         super(HydroStationForm, self).__init__(*args, **kwargs)
+        # Opcional en el formulario: vacío → valor por defecto del pluviómetro estándar
+        self.fields['RainMmPerTip'].required = False
+
+    def clean_RainMmPerTip(self):
+        value = self.cleaned_data.get('RainMmPerTip')
+        if value is None:
+            return HydroStation._meta.get_field('RainMmPerTip').default
+        if value <= 0:
+            raise forms.ValidationError('Debe ser mayor que 0.')
+        return value
 
     def clean(self):
         cleaned = super().clean()
@@ -101,7 +113,7 @@ class HydroReadingForm(forms.ModelForm):
             'Humidity',
             'WindDirection',
             'WindSpeed',
-            'Precipitation',
+            'RainTips',
             'SolarRadiation',
             'RawDistance',
             'WaterPH',
@@ -114,7 +126,7 @@ class HydroReadingForm(forms.ModelForm):
             'Humidity': _num('0.01', '%'),
             'WindDirection': _num('0.1', '0–360°'),
             'WindSpeed': _num('0.01', 'm/s'),
-            'Precipitation': _num('0.01', 'mm'),
+            'RainTips': forms.NumberInput(attrs={'class': _INPUT, 'step': '1', 'min': '0', 'placeholder': 'n'}),
             'SolarRadiation': _num('0.01', 'W/m²'),
             'RawDistance': _num('0.001', 'm desde el sensor'),
             'WaterPH': _num('0.01', '0–14'),

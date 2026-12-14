@@ -58,6 +58,7 @@
      data-wd="{% if latest.WindDirection is not None %}{{ latest.WindDirection|stringformat:'f' }}{% endif %}"
      data-wd-name="{% if latest.WindDirection is not None %}{{ latest.WindDirection|wind_compass }}{% endif %}"
      data-rain="{% if latest.Precipitation is not None %}{{ latest.Precipitation|stringformat:'f' }}{% endif %}"
+     data-rain-tips="{% if latest.RainTips is not None %}{{ latest.RainTips }}{% endif %}"
      data-rad="{% if latest.SolarRadiation is not None %}{{ latest.SolarRadiation|stringformat:'f' }}{% endif %}"
      data-ph="{% if latest.WaterPH is not None %}{{ latest.WaterPH|stringformat:'f' }}{% endif %}"
      data-tw="{% if latest.WaterTemperature is not None %}{{ latest.WaterTemperature|stringformat:'f' }}{% endif %}"
@@ -640,7 +641,8 @@ document.addEventListener('DOMContentLoaded', function () {
                                    ['💧 Humedad', fmt(hum, 1, '%'), '#1e88e5']);
     if (on('hasWs'))   plates.push(['🌬 Viento', fmt(ws, 1, 'm/s'), '#78909c']);
     if (on('hasWd'))   plates.push(['🧭 Dirección', wd === null ? '—' : wd.toFixed(0) + '° ' + (ds.wdName || ''), '#b0bec5']);
-    if (on('hasRain')) plates.push(['🌧 Precipitación', fmt(rain, 1, 'mm'), '#29b6f6']);
+    if (on('hasRain')) plates.push(['🌧 Precipitación', rain === null ? '—'
+                                    : rain.toFixed(2) + ' mm' + (ds.rainTips ? ' · ' + ds.rainTips + ' n' : ''), '#29b6f6']);
     if (on('hasRad'))  plates.push(['☀️ Radiación', fmt(rad, 0, 'W/m²'), '#fbc02d']);
     if (on('hasPh'))   plates.push(['🧪 pH agua', fmt(ph, 2), '#8e24aa']);
     if (on('hasTw'))   plates.push(['💦 T agua', fmt(tw, 1, '°C'), '#00acc1']);

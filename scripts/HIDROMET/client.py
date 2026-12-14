@@ -37,7 +37,9 @@ Inbound payload (type = "hydroStationData"):
     H         → Humidity          (%)
     WD        → WindDirection     (°, 0–360)
     WV        → WindSpeed         (m/s)
-    PR        → Precipitation     (mm acumulados en el intervalo)
+    RA        → RainTips          (vaciadas del pluviómetro en el intervalo; no es acumulado)
+                → Precipitation     (mm = RA × RainMmPerTip de la estación, por defecto 0.324 mm)
+    PR        → Precipitation     (solo firmwares antiguos sin RA: mm directos)
     RAD       → SolarRadiation    (W/m²)
     LV        → RawDistance       (el sensor la envía en mm; se guarda en m = LV / 1000.
                                    Distancia del sensor —montado arriba— a la superficie del agua)
@@ -203,6 +205,7 @@ _STATION_FIELDS = (
     "HasTempHumidity", "HasWindSpeed", "HasWindDirection", "HasSolarRadiation", "HasPrecipitation",
     "HasWaterLevel", "HasWaterPH", "HasWaterTemp",
     "LevelTare", "LevelWarning", "LevelCritical",
+    "RainMmPerTip",
 )
 
 
@@ -282,6 +285,15 @@ def _handle_data(client, data):
     _reply(client, mac, st)
     station_id, tare = st["id"], st["LevelTare"]
 
+    # Pluviómetro: RA = vaciadas de la cubeta en el intervalo → precipitación = RA × mm por vaciada.
+    # (PR, en mm, se acepta solo de firmwares antiguos que no envían RA.)
+    rain_tips = _float(data.get("RA"))
+    rain_tips = int(round(rain_tips)) if rain_tips is not None else None
+    if rain_tips is not None:
+        precipitation = round(rain_tips * (st["RainMmPerTip"] or 0.324), 3)
+    else:
+        precipitation = _float(data.get("PR"))
+
     lv_mm        = _float(data.get("LV"))
     raw_distance = round(lv_mm * LV_TO_M, 4) if lv_mm is not None else None   # mm → m
     water_level  = (round(tare - raw_distance, 4)
@@ -298,16 +310,17 @@ def _handle_data(client, data):
         """INSERT INTO "hidromet_hydroreading"
            ("Station_id","DateCreate","LocalTimestamp","TypeConn",
             "Temperature","Humidity","WindDirection","WindSpeed",
-            "Precipitation","SolarRadiation",
+            "RainTips","Precipitation","SolarRadiation",
             "RawDistance","WaterLevel","WaterPH","WaterTemperature","VoltageBattery")
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (
             station_id, server_dt, local_ts, data.get("conn"),
             _float(data.get("T")),
             _float(data.get("H")),
             _float(data.get("WD")),
             _float(data.get("WV")),
-            _float(data.get("PR")),
+            rain_tips,
+            precipitation,
             _float(data.get("RAD")),
             raw_distance,
             water_level,
@@ -318,6 +331,7 @@ def _handle_data(client, data):
     )
     print(
         f"[hm-data] saved  station={station_id}  device={local_ts}"
+        f"  RA={rain_tips} vaciadas → {precipitation} mm"
         f"  LV={lv_mm} mm → {raw_distance} m  tara={tare}  flujo={water_level}  PH={data.get('PH')}  TW={data.get('TW')}  T={data.get('T')}"
     )
 

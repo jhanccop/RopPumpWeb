@@ -114,7 +114,7 @@
                                 <div class="hm-cell" style="border-color:#3182ce;"><span class="hm-label">💧 Humedad</span>
                                     <span class="hm-val">{% if latest.Humidity is not None %}{{ latest.Humidity|floatformat:1 }} %{% else %}—{% endif %}</span></div>{% endif %}
                                 {% if station.HasPrecipitation %}<div class="hm-cell" style="border-color:#2980b9;"><span class="hm-label">🌧 Precipitación</span>
-                                    <span class="hm-val">{% if latest.Precipitation is not None %}{{ latest.Precipitation|floatformat:1 }} mm{% else %}—{% endif %}</span></div>{% endif %}
+                                    <span class="hm-val">{% if latest.Precipitation is not None %}{{ latest.Precipitation|floatformat:2 }} mm{% else %}—{% endif %}{% if latest.RainTips is not None %} <small class="text-secondary font-weight-normal">· {{ latest.RainTips }} vaciada{{ latest.RainTips|pluralize }}</small>{% endif %}</span></div>{% endif %}
                                 {% if station.HasSolarRadiation %}<div class="hm-cell" style="border-color:#dd6b20;"><span class="hm-label">☀️ Radiación</span>
                                     <span class="hm-val">{% if latest.SolarRadiation is not None %}{{ latest.SolarRadiation|floatformat:0 }} W/m²{% else %}—{% endif %}</span></div>{% endif %}
                                 {% if station.HasWindSpeed %}<div class="hm-cell" style="border-color:#4a5568;"><span class="hm-label">🌬 Viento</span>
@@ -250,7 +250,7 @@
                                 {% if station.HasWaterPH %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">pH</th>{% endif %}
                                 {% if station.HasWaterTemp %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">T agua °C</th>{% endif %}
                                 {% if station.HasTempHumidity %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">T amb °C</th><th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">HR %</th>{% endif %}
-                                {% if station.HasPrecipitation %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Prec mm</th>{% endif %}
+                                {% if station.HasPrecipitation %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Vaciadas n</th><th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Prec mm</th>{% endif %}
                                 {% if station.HasSolarRadiation %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Rad W/m²</th>{% endif %}
                                 {% if station.HasWindSpeed %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Viento m/s</th>{% endif %}
                                 {% if station.HasWindDirection %}<th class="text-uppercase text-secondary text-xxs font-weight-bolder opacity-7 ps-2">Dir</th>{% endif %}
@@ -268,7 +268,7 @@
                                 <td class="text-xs">{% if r.Temperature is not None %}{{ r.Temperature|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.Humidity is not None %}{{ r.Humidity|floatformat:1 }}{% else %}—{% endif %}</td>
                                 {% endif %}
-                                {% if station.HasPrecipitation %}<td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:1 }}{% else %}—{% endif %}</td>{% endif %}
+                                {% if station.HasPrecipitation %}<td class="text-xs">{% if r.RainTips is not None %}{{ r.RainTips }}{% else %}—{% endif %}</td><td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:2 }}{% else %}—{% endif %}</td>{% endif %}
                                 {% if station.HasSolarRadiation %}<td class="text-xs">{% if r.SolarRadiation is not None %}{{ r.SolarRadiation|floatformat:0 }}{% else %}—{% endif %}</td>{% endif %}
                                 {% if station.HasWindSpeed %}
                                 <td class="text-xs">{% if r.WindSpeed is not None %}{{ r.WindSpeed|floatformat:1 }}{% else %}—{% endif %}</td>

@@ -44,6 +44,7 @@ CSV_COLUMNS = (
     ('Humidity',         'Humedad (%)'),
     ('WindDirection',    'Dirección viento (°)'),
     ('WindSpeed',        'Velocidad viento (m/s)'),
+    ('RainTips',         'Vaciadas pluviómetro (n)'),
     ('Precipitation',    'Precipitación (mm)'),
     ('SolarRadiation',   'Radiación solar (W/m²)'),
     ('RawDistance',      'Distancia medida (m)'),

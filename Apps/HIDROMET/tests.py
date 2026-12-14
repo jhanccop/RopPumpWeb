@@ -112,7 +112,7 @@ class HidrometViewsTest(TestCase):
 
         t = table(self.client.get(url))
         self.assertIn('Prec mm', t)
-        self.assertEqual(t.count('<th '), 12)
+        self.assertEqual(t.count('<th '), 13)
 
         self.station.HasWindSpeed = self.station.HasWindDirection = self.station.HasPrecipitation = self.station.HasWaterPH = False
         self.station.save()
@@ -201,9 +201,9 @@ class HidrometViewsTest(TestCase):
         self.assertContains(resp, 'data-public="1"')
         for attr in ('data-tare=""', 'data-raw=""', 'data-bat=""'):
             self.assertIn(attr, html)
-        for secret in ('5.432', '1.987', '3.777', 'AA:BB:CC:DD:EE:FF', 'Distancia medida', 'id="chart-bat"'):
+        # La batería sí se publica (decisión del proyecto); tara, distancia medida y MAC no
+        for secret in ('5.432', '1.987', 'AA:BB:CC:DD:EE:FF', 'Distancia medida'):
             self.assertNotIn(secret, html)
-        self.assertEqual(self._chart_json(resp)['bat'], [])
         # La vista privada sí conserva esos datos
         self.client.force_login(self.user)
         resp = self.client.get(reverse('hidromet:station_detail', args=[self.station.pk]))
@@ -262,6 +262,48 @@ class HidrometViewsTest(TestCase):
         r = HydroReading.objects.get(pk=m_id)          # ya en metros: sin cambios
         self.assertAlmostEqual(r.RawDistance, 2.5)
         self.assertAlmostEqual(r.WaterLevel, 3.641)
+
+    def test_rain_tips_to_mm(self):
+        # Modelo: la precipitación se calcula con las vaciadas × mm por vaciada de la estación
+        r = HydroReading.objects.create(Station=self.station, DateCreate=datetime.utcnow(), RainTips=4)
+        self.assertAlmostEqual(r.Precipitation, 1.296)
+        self.station.RainMmPerTip = 0.2
+        self.station.save()
+        r = HydroReading.objects.create(Station=self.station, DateCreate=datetime.utcnow(), RainTips=3)
+        self.assertAlmostEqual(r.Precipitation, 0.6)
+        # Detalle: columna de vaciadas
+        html = self.client.get(reverse('hidromet:station_detail', args=[self.station.pk])).content.decode()
+        self.assertIn('Vaciadas n', html)
+        self.assertIn('vaciadas', html)
+
+    def test_client_reads_ra(self):
+        import sys, json as _json, importlib
+        sys.path.insert(0, 'scripts/HIDROMET')
+        client = importlib.import_module('client')
+        captured = []
+        st = {'id': self.station.pk, 'Status': 'Active', 'TimeSleep': '30m', 'LevelTare': None,
+              'LevelWarning': None, 'LevelCritical': None, 'RainMmPerTip': 0.324,
+              'HasTempHumidity': True, 'HasWindSpeed': False, 'HasWindDirection': False,
+              'HasSolarRadiation': False, 'HasPrecipitation': True, 'HasWaterLevel': False,
+              'HasWaterPH': False, 'HasWaterTemp': False}
+        orig = (client._get_station, client.db_exec, client._reply)
+        client._get_station = lambda mac: st
+        client.db_exec = lambda sql, params=None: captured.append((sql, params))
+        client._reply = lambda *a, **k: None
+        try:
+            msg = {"type": "weatherStationData", "mac": "A8:42:E3:8F:49:EC", "conn": "LTE", "BO": 10,
+                   "timestamp": "2026-12-14T16:22:41", "T": "18.25", "H": "62.54", "RA": 4, "vB": "4.14"}
+            client._process(None, client.TOPIC_DATA, _json.dumps(msg).encode())
+        finally:
+            client._get_station, client.db_exec, client._reply = orig
+        inserts = [c for c in captured if 'INSERT INTO "hidromet_hydroreading"' in c[0]]
+        self.assertEqual(len(inserts), 1)
+        sql, params = inserts[0]
+        cols = sql[sql.index('(') + 1:sql.index(')')].replace('"', '').replace('\n', '').split(',')
+        values = dict(zip([c.strip() for c in cols], params))
+        self.assertEqual(values['RainTips'], 4)
+        self.assertAlmostEqual(values['Precipitation'], 1.296)
+        self.assertAlmostEqual(values['Temperature'], 18.25)
 
     def test_public_pages_render_anonymous(self):
         self.client.logout()

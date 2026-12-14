@@ -15,6 +15,7 @@
     "hasWs":       {{ station.HasWindSpeed|yesno:"true,false" }},
     "hasWd":       {{ station.HasWindDirection|yesno:"true,false" }},
     "rain":        {{ chart_Precipitation|safe }},
+    "rainTips":    {{ chart_RainTips|safe }},
     "rad":         {{ chart_SolarRadiation|safe }},
     "level":       {{ chart_WaterLevel|safe }},
     "ph":          {{ chart_WaterPH|safe }},
@@ -143,8 +144,9 @@
         // Precipitación
         plot('chart-rain', D.rain, [{
             x: x, y: D.rain, customdata: xd, name: 'Precipitación', type: 'bar',
+            text: D.rainTips.map(function (n) { return n === null ? '—' : n; }), textposition: 'none',
             marker: { color: '#2980b9' },
-            hovertemplate: '<b>%{customdata}</b><br>%{y:.1f} mm<extra>Precipitación</extra>',
+            hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm · %{text} vaciadas<extra>Precipitación</extra>',
         }], mkLayout('mm'));
 
         // Radiación solar
