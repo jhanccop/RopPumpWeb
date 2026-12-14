@@ -34,7 +34,7 @@
     // hora del dispositivo la línea iría y volvería. Se reordenan todas las series por
     // el eje que se va a dibujar (los puntos sin hora de dispositivo quedan al final).
     var SERIES = ['dates', 'display', 'datesDev', 'displayDev', 'temp', 'hum', 'windDir',
-                  'windSpd', 'rain', 'rad', 'level', 'ph', 'twater', 'bat'];
+                  'windSpd', 'rain', 'rainTips', 'rad', 'level', 'ph', 'twater', 'bat'];
     function sortedBy(key) {
         var k = RAW[key] || [];
         var idx = k.map(function (_, i) { return i; });
@@ -59,8 +59,9 @@
     function noData(id) {
         var el = document.getElementById(id);
         if (!el) return;
+        if (window.Plotly) Plotly.purge(el);
         el.innerHTML =
-            '<div style="height:100%;display:flex;align-items:center;justify-content:center;">' +
+            '<div class="hm-nodata" style="height:100%;display:flex;align-items:center;justify-content:center;">' +
             '<div class="text-center py-3">' +
             '<i class="fas fa-chart-line d-block mb-2 text-secondary" style="font-size:2rem;opacity:.18;"></i>' +
             '<p class="text-secondary text-xs mb-0">Sin datos para este período</p></div></div>';
@@ -107,8 +108,74 @@
 
     function plot(id, data, traces, layout) {
         if (!document.getElementById(id)) return;
-        if (hasVal(data)) { Plotly.react(id, traces, layout, cfg); } else { noData(id); }
+        if (hasVal(data)) {
+            var el = document.getElementById(id);
+            if (el.querySelector('.hm-nodata')) el.innerHTML = '';   // venía del aviso "sin datos"
+            Plotly.react(id, traces, layout, cfg);
+        } else { noData(id); }
     }
+
+    // ── Precipitación: pulsos (vaciadas), mm por intervalo o acumulado diario ──
+    var rainMode = 'mm', lastX = [], lastXd = [];
+    var RAIN_TITLES = { tips: 'Pulsos del pluviómetro (vaciadas)', mm: 'Precipitación (mm)',
+                        daily: 'Precipitación acumulada diaria (mm)' };
+
+    // Suma de mm desde la medianoche (hora Lima): se reinicia al cambiar de día.
+    // x viene en hora Lima "YYYY-MM-DD HH:MM:SS" y ordenado por el eje elegido.
+    function dailyAccum(x, mm) {
+        var out = [], day = null, acc = 0;
+        for (var i = 0; i < x.length; i++) {
+            if (!x[i]) { out.push(null); continue; }          // sin hora en este eje
+            var d = x[i].slice(0, 10);
+            if (d !== day) { day = d; acc = 0; }
+            if (mm[i] !== null && mm[i] !== undefined) acc += mm[i];
+            out.push(Math.round(acc * 1000) / 1000);
+        }
+        return out;
+    }
+
+    function renderRain() {
+        if (!document.getElementById('chart-rain')) return;
+        var x = lastX, xd = lastXd;
+        var tips = D.rainTips.map(function (n) { return n === null || n === undefined ? '—' : n; });
+        var mm = D.rain.map(function (v) { return v === null || v === undefined ? '—' : v.toFixed(2); });
+        var title = document.getElementById('hm-rain-title');
+        if (title) title.textContent = RAIN_TITLES[rainMode];
+
+        if (rainMode === 'tips') {
+            plot('chart-rain', D.rainTips, [{
+                x: x, y: D.rainTips, customdata: xd, text: mm, textposition: 'none', name: 'Pulsos', type: 'bar',
+                marker: { color: '#5dade2' },
+                hovertemplate: '<b>%{customdata}</b><br>%{y} vaciadas · %{text} mm<extra>Pulsos</extra>',
+            }], Object.assign(mkLayout('vaciadas'), { yaxis: { title: { text: 'vaciadas', font: { size: 10 } },
+                gridcolor: '#f0f2f5', tickfont: { size: 9 }, automargin: true, dtick: 1, rangemode: 'tozero' } }));
+        } else if (rainMode === 'daily') {
+            var acc = dailyAccum(x, D.rain);
+            plot('chart-rain', D.rain, [{
+                x: x, y: acc, customdata: xd, name: 'Acumulado del día', type: 'scatter', mode: 'lines+markers',
+                line: { color: '#1a5276', width: 2, shape: 'hv' }, marker: { size: 3, color: '#1a5276' },
+                fill: 'tozeroy', fillcolor: 'rgba(41,128,185,.15)', connectgaps: false,
+                hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm acumulados en el día<extra>Acumulado</extra>',
+            }], Object.assign(mkLayout('mm'), { yaxis: { title: { text: 'mm (día)', font: { size: 10 } },
+                gridcolor: '#f0f2f5', tickfont: { size: 9 }, automargin: true, rangemode: 'tozero' } }));
+        } else {
+            plot('chart-rain', D.rain, [{
+                x: x, y: D.rain, customdata: xd, text: tips, textposition: 'none', name: 'Precipitación', type: 'bar',
+                marker: { color: '#2980b9' },
+                hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm · %{text} vaciadas<extra>Precipitación</extra>',
+            }], mkLayout('mm'));
+        }
+    }
+
+    document.querySelectorAll('.hm-rain-modes button').forEach(function (b) {
+        b.addEventListener('click', function () {
+            rainMode = b.dataset.mode;
+            document.querySelectorAll('.hm-rain-modes button').forEach(function (o) {
+                o.classList.toggle('active', o === b);
+            });
+            renderRain();
+        });
+    });
 
     function render(x, xd) {
         // Altura de agua + umbrales
@@ -141,13 +208,9 @@
                  { yaxis: 'y2', line: { color: '#3182ce', width: 2, dash: 'dot' } }),
         ], mkLayout('°C', '%'));
 
-        // Precipitación
-        plot('chart-rain', D.rain, [{
-            x: x, y: D.rain, customdata: xd, name: 'Precipitación', type: 'bar',
-            text: D.rainTips.map(function (n) { return n === null ? '—' : n; }), textposition: 'none',
-            marker: { color: '#2980b9' },
-            hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm · %{text} vaciadas<extra>Precipitación</extra>',
-        }], mkLayout('mm'));
+        // Precipitación (vista según el selector: pulsos, mm o acumulado diario)
+        lastX = x; lastXd = xd;
+        renderRain();
 
         // Radiación solar
         plot('chart-rad', D.rad, [

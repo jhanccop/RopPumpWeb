@@ -1,3 +1,10 @@
+<style>
+    .hm-rain-modes { display: inline-flex; border: 1px solid rgba(255,255,255,.55); border-radius: 12px; overflow: hidden; }
+    .hm-rain-modes button { font-size: .66rem; font-weight: 600; padding: 2px 9px; border: 0; cursor: pointer;
+                            background: rgba(255,255,255,.15); color: rgba(255,255,255,.85); }
+    .hm-rain-modes button + button { border-left: 1px solid rgba(255,255,255,.35); }
+    .hm-rain-modes button.active { background: #fff; color: #1a5276; }
+</style>
 {# Tarjetas de gráficos. Requiere: station. El JS está en hm_charts_js.html #}
 <div class="d-flex align-items-center justify-content-end mb-2 gap-2 flex-wrap">
     <span class="text-xs text-secondary me-1">Eje X de los gráficos:</span>
@@ -70,8 +77,12 @@
     <div class="col-lg-6">
         <div class="card hm-chart-card shadow-sm">
             <div class="card-header p-0 position-relative mt-n4 mx-3 z-index-2">
-                <div class="border-radius-lg py-2 px-3" style="background:linear-gradient(195deg,#1a5276,#2980b9);">
-                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-umbrella me-2"></i>Precipitación (mm)</h6>
+                <div class="border-radius-lg py-2 px-3 d-flex align-items-center justify-content-between flex-wrap gap-2"
+                     style="background:linear-gradient(195deg,#1a5276,#2980b9);">
+                    <h6 class="text-white mb-0 text-sm"><i class="fas fa-umbrella me-2"></i><span id="hm-rain-title">Precipitación (mm)</span></h6>
+                    <div class="hm-rain-modes" role="group" aria-label="Unidad de precipitación">
+                        <button type="button" data-mode="tips">Pulsos</button><button type="button" data-mode="mm" class="active">mm</button><button type="button" data-mode="daily">Acumulado diario</button>
+                    </div>
                 </div>
             </div>
             <div class="card-body"><div id="chart-rain" style="height:260px;"></div></div>
