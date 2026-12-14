@@ -154,8 +154,7 @@
     if (F.ph)    cols.push(['🧪 pH', 'pH', num(D.ph), 2]);
     if (F.tw)    cols.push(['💦 T agua (°C)', 'Temperatura_agua_C', num(D.twater), 1]);
     if (F.th)    cols.push(['🌡 T amb (°C)', 'Temperatura_C', num(D.temp), 1], ['💧 Hum (%)', 'Humedad_pct', num(D.hum), 1]);
-    if (F.rain)  cols.push(['🌧 Contador RA', 'Contador_RA', num(D.rainCounter)],
-                           ['🌧 Vaciadas (n)', 'Vaciadas_intervalo', num(D.rainTips)],
+    if (F.rain)  cols.push(['🌧 Vaciadas (n)', 'Vaciadas_intervalo', num(D.rainTips)],
                            ['🌧 Prec. (mm)', 'Precipitacion_mm', num(D.rain), 2]);
     if (F.rad)   cols.push(['☀️ Rad. (W/m²)', 'Radiacion_Wm2', num(D.rad), 0]);
     if (F.ws)    cols.push(['🌬 Viento (m/s)', 'Viento_ms', num(D.windSpd), 1]);
