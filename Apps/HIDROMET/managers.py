@@ -18,7 +18,7 @@ def lima_day_bounds(date_from, date_to):
 READING_FIELDS = (
     'Temperature', 'Humidity',
     'WindDirection', 'WindSpeed',
-    'RainTips', 'Precipitation', 'SolarRadiation',
+    'RainTips', 'RainTipsInterval', 'Precipitation', 'SolarRadiation',
     'RawDistance', 'WaterLevel', 'WaterPH', 'WaterTemperature',
 )
 

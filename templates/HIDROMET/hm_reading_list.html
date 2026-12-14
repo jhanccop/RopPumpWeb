@@ -72,7 +72,7 @@
                                 <td class="text-xs">{% if r.WaterTemperature is not None %}{{ r.WaterTemperature|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.Temperature is not None %}<span class="text-danger font-weight-bold">{{ r.Temperature|floatformat:1 }}</span>{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.Humidity is not None %}<span class="text-info">{{ r.Humidity|floatformat:1 }}</span>{% else %}—{% endif %}</td>
-                                <td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:2 }}{% if r.RainTips is not None %} <span class="text-secondary">({{ r.RainTips }})</span>{% endif %}{% else %}—{% endif %}</td>
+                                <td class="text-xs">{% if r.Precipitation is not None %}{{ r.Precipitation|floatformat:2 }}{% if r.RainTipsInterval is not None %} <span class="text-secondary">({{ r.RainTipsInterval }})</span>{% endif %}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.SolarRadiation is not None %}{{ r.SolarRadiation|floatformat:0 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.WindSpeed is not None %}{{ r.WindSpeed|floatformat:1 }}{% else %}—{% endif %}</td>
                                 <td class="text-xs">{% if r.WindDirection is not None %}{{ r.WindDirection|floatformat:0 }}° {{ r.WindDirection|wind_compass }}{% else %}—{% endif %}</td>

@@ -112,7 +112,7 @@ class HidrometViewsTest(TestCase):
 
         t = table(self.client.get(url))
         self.assertIn('Prec mm', t)
-        self.assertEqual(t.count('<th '), 13)
+        self.assertEqual(t.count('<th '), 14)
 
         self.station.HasWindSpeed = self.station.HasWindDirection = self.station.HasPrecipitation = self.station.HasWaterPH = False
         self.station.save()
@@ -263,20 +263,28 @@ class HidrometViewsTest(TestCase):
         self.assertAlmostEqual(r.RawDistance, 2.5)
         self.assertAlmostEqual(r.WaterLevel, 3.641)
 
-    def test_rain_tips_to_mm(self):
-        # Modelo: la precipitación se calcula con las vaciadas × mm por vaciada de la estación
-        r = HydroReading.objects.create(Station=self.station, DateCreate=datetime.utcnow(), RainTips=4)
+    def test_rain_counter_difference(self):
+        # RA es un contador acumulado: vaciadas del intervalo = RA actual − RA anterior
+        t0 = datetime.utcnow() + timedelta(minutes=1)   # más recientes que las del setUp
+        mk = lambda mins, ra: HydroReading.objects.create(
+            Station=self.station, DateCreate=t0 + timedelta(minutes=mins),
+            LocalTimestamp=t0 + timedelta(minutes=mins), RainTips=ra)
+        first = mk(0, 10)
+        self.assertIsNone(first.RainTipsInterval)          # sin lectura anterior
+        self.assertIsNone(first.Precipitation)
+        r = mk(30, 14)
+        self.assertEqual(r.RainTipsInterval, 4)
         self.assertAlmostEqual(r.Precipitation, 1.296)
-        self.station.RainMmPerTip = 0.2
-        self.station.save()
-        r = HydroReading.objects.create(Station=self.station, DateCreate=datetime.utcnow(), RainTips=3)
-        self.assertAlmostEqual(r.Precipitation, 0.6)
-        # Detalle: columna de vaciadas
+        r = mk(60, 14)
+        self.assertEqual(r.RainTipsInterval, 0)
+        self.assertAlmostEqual(r.Precipitation, 0)
+        r = mk(90, 3)                                       # el contador bajó: reinicio del equipo
+        self.assertEqual(r.RainTipsInterval, 3)
+        self.assertAlmostEqual(r.Precipitation, 0.972)
         html = self.client.get(reverse('hidromet:station_detail', args=[self.station.pk])).content.decode()
-        self.assertIn('Vaciadas n', html)
-        self.assertIn('vaciadas', html)
+        self.assertIn('contador RA: 3', html)
 
-    def test_client_reads_ra(self):
+    def _run_client(self, msg, before, after):
         import sys, json as _json, importlib
         sys.path.insert(0, 'scripts/HIDROMET')
         client = importlib.import_module('client')
@@ -286,24 +294,38 @@ class HidrometViewsTest(TestCase):
               'HasTempHumidity': True, 'HasWindSpeed': False, 'HasWindDirection': False,
               'HasSolarRadiation': False, 'HasPrecipitation': True, 'HasWaterLevel': False,
               'HasWaterPH': False, 'HasWaterTemp': False}
-        orig = (client._get_station, client.db_exec, client._reply)
+        orig = (client._get_station, client.db_exec, client._reply, client._rain_neighbor)
         client._get_station = lambda mac: st
         client.db_exec = lambda sql, params=None: captured.append((sql, params))
         client._reply = lambda *a, **k: None
+        client._rain_neighbor = lambda sid, ts, before=True: (before_row if before else after_row)
+        before_row, after_row = before, after
         try:
-            msg = {"type": "weatherStationData", "mac": "A8:42:E3:8F:49:EC", "conn": "LTE", "BO": 10,
-                   "timestamp": "2026-12-14T16:22:41", "T": "18.25", "H": "62.54", "RA": 4, "vB": "4.14"}
             client._process(None, client.TOPIC_DATA, _json.dumps(msg).encode())
         finally:
-            client._get_station, client.db_exec, client._reply = orig
-        inserts = [c for c in captured if 'INSERT INTO "hidromet_hydroreading"' in c[0]]
-        self.assertEqual(len(inserts), 1)
-        sql, params = inserts[0]
+            client._get_station, client.db_exec, client._reply, client._rain_neighbor = orig
+        return captured
+
+    def _insert_values(self, captured):
+        sql, params = [c for c in captured if 'INSERT INTO "hidromet_hydroreading"' in c[0]][0]
         cols = sql[sql.index('(') + 1:sql.index(')')].replace('"', '').replace('\n', '').split(',')
-        values = dict(zip([c.strip() for c in cols], params))
-        self.assertEqual(values['RainTips'], 4)
-        self.assertAlmostEqual(values['Precipitation'], 1.296)
-        self.assertAlmostEqual(values['Temperature'], 18.25)
+        return dict(zip([c.strip() for c in cols], params))
+
+    def test_client_rain_counter(self):
+        msg = {"type": "weatherStationData", "mac": "0C:DC:7E:62:18:28", "conn": "LTE", "BO": 84,
+               "timestamp": "2026-12-14T17:05:39", "WV": "2.51", "WD": "157.3", "RA": 11, "vB": "3.99"}
+        v = self._insert_values(self._run_client(msg, before=(1, 7), after=None))
+        self.assertEqual(v['RainTips'], 11)
+        self.assertEqual(v['RainTipsInterval'], 4)          # 11 − 7
+        self.assertAlmostEqual(v['Precipitation'], 1.296)
+        # Lectura reenviada que llega tarde: se recalcula la siguiente (RA 20 → 20 − 11 = 9)
+        captured = self._run_client(msg, before=(1, 7), after=(2, 20))
+        upd = [c for c in captured if c[0].startswith('UPDATE')]
+        self.assertEqual(upd[0][1], (9, 2.916, 2))
+        # Sin lectura anterior: intervalo desconocido
+        v = self._insert_values(self._run_client(msg, before=None, after=None))
+        self.assertIsNone(v['RainTipsInterval'])
+        self.assertIsNone(v['Precipitation'])
 
     def test_public_pages_render_anonymous(self):
         self.client.logout()

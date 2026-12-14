@@ -37,8 +37,9 @@ Inbound payload (type = "hydroStationData"):
     H         → Humidity          (%)
     WD        → WindDirection     (°, 0–360)
     WV        → WindSpeed         (m/s)
-    RA        → RainTips          (vaciadas del pluviómetro en el intervalo; no es acumulado)
-                → Precipitation     (mm = RA × RainMmPerTip de la estación, por defecto 0.324 mm)
+    RA        → RainTips          (contador ACUMULADO de vaciadas del pluviómetro)
+                → RainTipsInterval  (RA actual − RA de la lectura anterior; si el contador bajó → RA)
+                → Precipitation     (mm = vaciadas del intervalo × RainMmPerTip, por defecto 0.324)
     PR        → Precipitation     (solo firmwares antiguos sin RA: mm directos)
     RAD       → SolarRadiation    (W/m²)
     LV        → RawDistance       (el sensor la envía en mm; se guarda en m = LV / 1000.
@@ -285,15 +286,6 @@ def _handle_data(client, data):
     _reply(client, mac, st)
     station_id, tare = st["id"], st["LevelTare"]
 
-    # Pluviómetro: RA = vaciadas de la cubeta en el intervalo → precipitación = RA × mm por vaciada.
-    # (PR, en mm, se acepta solo de firmwares antiguos que no envían RA.)
-    rain_tips = _float(data.get("RA"))
-    rain_tips = int(round(rain_tips)) if rain_tips is not None else None
-    if rain_tips is not None:
-        precipitation = round(rain_tips * (st["RainMmPerTip"] or 0.324), 3)
-    else:
-        precipitation = _float(data.get("PR"))
-
     lv_mm        = _float(data.get("LV"))
     raw_distance = round(lv_mm * LV_TO_M, 4) if lv_mm is not None else None   # mm → m
     water_level  = (round(tare - raw_distance, 4)
@@ -306,13 +298,29 @@ def _handle_data(client, data):
         local_ts = _estimate_device_ts(station_id, server_dt, _timesleep_int(st["TimeSleep"]))
         print(f"[hm-data] WARNING: timestamp no válido {raw_ts!r} (station={station_id}); "
               f"estimado → {local_ts:%Y-%m-%d %H:%M:%S} UTC")
+
+    # Pluviómetro: RA es un CONTADOR acumulado de vaciadas. Vaciadas del intervalo =
+    # RA actual − RA de la lectura anterior (por hora del dispositivo); si el contador bajó,
+    # el equipo se reinició y se toma RA. Precipitación = vaciadas del intervalo × mm/vaciada.
+    # (PR, en mm, se acepta solo de firmwares antiguos que no envían RA.)
+    mm_per_tip = st["RainMmPerTip"] or 0.324
+    rain_tips = _float(data.get("RA"))
+    rain_tips = int(round(rain_tips)) if rain_tips is not None else None
+    rain_interval, precipitation = None, None
+    if rain_tips is not None:
+        prev = _rain_neighbor(station_id, local_ts, before=True)
+        rain_interval = _rain_interval(rain_tips, prev[1] if prev else None)
+        precipitation = round(rain_interval * mm_per_tip, 3) if rain_interval is not None else None
+    else:
+        precipitation = _float(data.get("PR"))
+
     db_exec(
         """INSERT INTO "hidromet_hydroreading"
            ("Station_id","DateCreate","LocalTimestamp","TypeConn",
             "Temperature","Humidity","WindDirection","WindSpeed",
-            "RainTips","Precipitation","SolarRadiation",
+            "RainTips","RainTipsInterval","Precipitation","SolarRadiation",
             "RawDistance","WaterLevel","WaterPH","WaterTemperature","VoltageBattery")
-           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+           VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
         (
             station_id, server_dt, local_ts, data.get("conn"),
             _float(data.get("T")),
@@ -320,6 +328,7 @@ def _handle_data(client, data):
             _float(data.get("WD")),
             _float(data.get("WV")),
             rain_tips,
+            rain_interval,
             precipitation,
             _float(data.get("RAD")),
             raw_distance,
@@ -331,9 +340,43 @@ def _handle_data(client, data):
     )
     print(
         f"[hm-data] saved  station={station_id}  device={local_ts}"
-        f"  RA={rain_tips} vaciadas → {precipitation} mm"
+        f"  RA={rain_tips} (intervalo {rain_interval} vaciadas → {precipitation} mm)"
         f"  LV={lv_mm} mm → {raw_distance} m  tara={tare}  flujo={water_level}  PH={data.get('PH')}  TW={data.get('TW')}  T={data.get('T')}"
     )
+
+
+    # Si esta lectura llegó tarde (reenvío), la siguiente ya guardada se calculó contra otra
+    # anterior: se recalcula contra esta para no contar dos veces las mismas vaciadas.
+    if rain_tips is not None:
+        nxt = _rain_neighbor(station_id, local_ts, before=False)
+        if nxt:
+            n_interval = _rain_interval(nxt[1], rain_tips)
+            db_exec(
+                'UPDATE "hidromet_hydroreading" SET "RainTipsInterval"=%s, "Precipitation"=%s WHERE id=%s',
+                (n_interval, round(n_interval * mm_per_tip, 3), nxt[0]),
+            )
+            print(f"[hm-data] recalculada lectura siguiente id={nxt[0]}: {n_interval} vaciadas")
+
+
+def _rain_interval(counter, previous):
+    """RA actual − RA anterior; si el contador bajó (reinicio del equipo) → RA actual."""
+    if counter is None or previous is None:
+        return None
+    return counter - previous if counter >= previous else counter
+
+
+def _rain_neighbor(station_id, ts, before=True):
+    """(id, RA) de la lectura anterior/siguiente de la estación con contador, por hora del dispositivo."""
+    op, order = ("<", "DESC") if before else (">", "ASC")
+    rows = db_get(
+        f'''SELECT id, "RainTips" FROM "hidromet_hydroreading"
+            WHERE "Station_id" = %s AND "RainTips" IS NOT NULL
+              AND COALESCE("LocalTimestamp", "DateCreate") {op} %s
+            ORDER BY COALESCE("LocalTimestamp", "DateCreate") {order}, id {order}
+            LIMIT 1''',
+        (station_id, ts),
+    )
+    return rows[0] if rows else None
 
 
 # ── Message queue — decouples network thread from processing ──

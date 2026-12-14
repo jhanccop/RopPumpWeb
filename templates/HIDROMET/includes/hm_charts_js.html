@@ -15,7 +15,8 @@
     "hasWs":       {{ station.HasWindSpeed|yesno:"true,false" }},
     "hasWd":       {{ station.HasWindDirection|yesno:"true,false" }},
     "rain":        {{ chart_Precipitation|safe }},
-    "rainTips":    {{ chart_RainTips|safe }},
+    "rainTips":    {{ chart_RainTipsInterval|safe }},
+    "rainCounter": {{ chart_RainTips|safe }},
     "rad":         {{ chart_SolarRadiation|safe }},
     "level":       {{ chart_WaterLevel|safe }},
     "ph":          {{ chart_WaterPH|safe }},
@@ -34,7 +35,7 @@
     // hora del dispositivo la línea iría y volvería. Se reordenan todas las series por
     // el eje que se va a dibujar (los puntos sin hora de dispositivo quedan al final).
     var SERIES = ['dates', 'display', 'datesDev', 'displayDev', 'temp', 'hum', 'windDir',
-                  'windSpd', 'rain', 'rainTips', 'rad', 'level', 'ph', 'twater', 'bat'];
+                  'windSpd', 'rain', 'rainTips', 'rainCounter', 'rad', 'level', 'ph', 'twater', 'bat'];
     function sortedBy(key) {
         var k = RAW[key] || [];
         var idx = k.map(function (_, i) { return i; });

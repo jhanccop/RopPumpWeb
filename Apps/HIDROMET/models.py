@@ -2,6 +2,17 @@ from django.core.validators import RegexValidator
 from django.db import models
 from django.conf import settings
 
+def rain_interval(counter, previous_counter):
+    """Vaciadas del intervalo a partir del contador acumulado RA del equipo.
+
+    = RA actual − RA de la lectura anterior. Si el contador bajó, el equipo se reinició:
+    las vaciadas desde el reinicio son el valor actual. Sin lectura anterior → None.
+    """
+    if counter is None or previous_counter is None:
+        return None
+    return counter - previous_counter if counter >= previous_counter else counter
+
+
 from .managers import HydroStationManager, HydroReadingManager
 
 
@@ -138,10 +149,12 @@ class HydroReading(models.Model):
     Humidity = models.FloatField('Humedad (%)', null=True, blank=True)
     WindDirection = models.FloatField('Dirección del viento (°)', null=True, blank=True)
     WindSpeed = models.FloatField('Velocidad del viento (m/s)', null=True, blank=True)
-    RainTips = models.IntegerField('Vaciadas del pluviómetro (n)', null=True, blank=True,
-                                   help_text='Número de vaciadas de la cubeta en el intervalo (campo RA del equipo).')
+    RainTips = models.IntegerField('Contador de vaciadas (RA)', null=True, blank=True,
+                                   help_text='Contador acumulado de vaciadas enviado por el equipo (campo RA).')
+    RainTipsInterval = models.IntegerField('Vaciadas en el intervalo (n)', null=True, blank=True,
+                                           help_text='RA actual − RA de la lectura anterior de la estación.')
     Precipitation = models.FloatField('Precipitación (mm)', null=True, blank=True,
-                                      help_text='Calculada: vaciadas × mm por vaciada de la estación.')
+                                      help_text='Calculada: vaciadas del intervalo × mm por vaciada de la estación.')
     SolarRadiation = models.FloatField('Radiación solar (W/m²)', null=True, blank=True)
 
     # Hydrological variables
@@ -167,10 +180,26 @@ class HydroReading(models.Model):
         # La altura del flujo se deriva de la distancia medida y la tara vigente de la estación
         if self.RawDistance is not None and self.Station.LevelTare is not None:
             self.WaterLevel = self.Station.flow_height(self.RawDistance)
-        # La precipitación se calcula a partir de las vaciadas del pluviómetro
+        # Precipitación: diferencia del contador RA con la lectura anterior de la estación
         if self.RainTips is not None:
-            self.Precipitation = self.Station.rain_mm(self.RainTips)
+            prev = self.previous_rain_reading()
+            self.RainTipsInterval = rain_interval(self.RainTips, prev.RainTips if prev else None)
+            self.Precipitation = self.Station.rain_mm(self.RainTipsInterval)
         super().save(*args, **kwargs)
+
+    def _rain_ts(self):
+        return self.LocalTimestamp or self.DateCreate
+
+    def previous_rain_reading(self):
+        """Lectura anterior de la estación (por hora del dispositivo) que tenga contador RA."""
+        from django.db.models import F
+        from django.db.models.functions import Coalesce
+        qs = (HydroReading.objects.filter(Station_id=self.Station_id, RainTips__isnull=False)
+              .annotate(ts=Coalesce(F('LocalTimestamp'), F('DateCreate')))
+              .filter(ts__lt=self._rain_ts()))
+        if self.pk:
+            qs = qs.exclude(pk=self.pk)
+        return qs.order_by('-ts', '-id').first()
 
     @property
     def level_state(self):

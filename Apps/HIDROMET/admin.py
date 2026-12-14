@@ -96,6 +96,7 @@ class HydroReadingAdmin(ImportExportModelAdmin):
         'WindDirection',
         'WindSpeed',
         'RainTips',
+        'RainTipsInterval',
         'Precipitation',
         'SolarRadiation',
         'RawDistance',

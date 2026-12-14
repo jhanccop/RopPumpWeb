@@ -58,7 +58,7 @@
      data-wd="{% if latest.WindDirection is not None %}{{ latest.WindDirection|stringformat:'f' }}{% endif %}"
      data-wd-name="{% if latest.WindDirection is not None %}{{ latest.WindDirection|wind_compass }}{% endif %}"
      data-rain="{% if latest.Precipitation is not None %}{{ latest.Precipitation|stringformat:'f' }}{% endif %}"
-     data-rain-tips="{% if latest.RainTips is not None %}{{ latest.RainTips }}{% endif %}"
+     data-rain-tips="{% if latest.RainTipsInterval is not None %}{{ latest.RainTipsInterval }}{% endif %}"
      data-rad="{% if latest.SolarRadiation is not None %}{{ latest.SolarRadiation|stringformat:'f' }}{% endif %}"
      data-ph="{% if latest.WaterPH is not None %}{{ latest.WaterPH|stringformat:'f' }}{% endif %}"
      data-tw="{% if latest.WaterTemperature is not None %}{{ latest.WaterTemperature|stringformat:'f' }}{% endif %}"
