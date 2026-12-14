@@ -134,9 +134,30 @@
         return out;
     }
 
+    // Ancho de barra (ms) = 70 % del intervalo típico entre lecturas. Sin esto Plotly usa la
+    // distancia MÍNIMA entre puntos: las lecturas reenviadas llegan en el mismo segundo y las
+    // barras quedan sin ancho (invisibles) y el eje Y se descuadra.
+    function barWidth(x) {
+        var t = x.filter(Boolean).map(function (v) { return new Date(v.replace(' ', 'T')).getTime(); })
+                 .sort(function (a, b) { return a - b; });
+        var gaps = [];
+        for (var i = 1; i < t.length; i++) { if (t[i] - t[i - 1] > 60000) gaps.push(t[i] - t[i - 1]); }
+        if (!gaps.length) return 10 * 60000;
+        gaps.sort(function (a, b) { return a - b; });
+        return Math.max(60000, gaps[Math.floor(gaps.length / 2)] * 0.7);
+    }
+
+    function rainAxis(title, values, integer) {
+        var max = Math.max.apply(null, values.filter(function (v) { return typeof v === 'number'; }).concat([0]));
+        var ax = { title: { text: title, font: { size: 10 } }, gridcolor: '#f0f2f5', tickfont: { size: 9 },
+                   automargin: true, autorange: true, rangemode: 'tozero' };
+        if (integer) { ax.tickformat = 'd'; if (max <= 12) ax.dtick = 1; }
+        return ax;
+    }
+
     function renderRain() {
         if (!document.getElementById('chart-rain')) return;
-        var x = lastX, xd = lastXd;
+        var x = lastX, xd = lastXd, bw = barWidth(x);
         var tips = D.rainTips.map(function (n) { return n === null || n === undefined ? '—' : n; });
         var mm = D.rain.map(function (v) { return v === null || v === undefined ? '—' : v.toFixed(2); });
         var title = document.getElementById('hm-rain-title');
@@ -144,11 +165,10 @@
 
         if (rainMode === 'tips') {
             plot('chart-rain', D.rainTips, [{
-                x: x, y: D.rainTips, customdata: xd, text: mm, textposition: 'none', name: 'Pulsos', type: 'bar',
+                x: x, y: D.rainTips, width: bw, customdata: xd, text: mm, textposition: 'none', name: 'Pulsos', type: 'bar',
                 marker: { color: '#5dade2' },
                 hovertemplate: '<b>%{customdata}</b><br>%{y} vaciadas · %{text} mm<extra>Pulsos</extra>',
-            }], Object.assign(mkLayout('vaciadas'), { yaxis: { title: { text: 'vaciadas', font: { size: 10 } },
-                gridcolor: '#f0f2f5', tickfont: { size: 9 }, automargin: true, dtick: 1, rangemode: 'tozero' } }));
+            }], Object.assign(mkLayout('vaciadas'), { yaxis: rainAxis('vaciadas', D.rainTips, true) }));
         } else if (rainMode === 'daily') {
             var acc = dailyAccum(x, D.rain);
             plot('chart-rain', D.rain, [{
@@ -156,14 +176,13 @@
                 line: { color: '#1a5276', width: 2, shape: 'hv' }, marker: { size: 3, color: '#1a5276' },
                 fill: 'tozeroy', fillcolor: 'rgba(41,128,185,.15)', connectgaps: false,
                 hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm acumulados en el día<extra>Acumulado</extra>',
-            }], Object.assign(mkLayout('mm'), { yaxis: { title: { text: 'mm (día)', font: { size: 10 } },
-                gridcolor: '#f0f2f5', tickfont: { size: 9 }, automargin: true, rangemode: 'tozero' } }));
+            }], Object.assign(mkLayout('mm'), { yaxis: rainAxis('mm (día)', acc, false) }));
         } else {
             plot('chart-rain', D.rain, [{
-                x: x, y: D.rain, customdata: xd, text: tips, textposition: 'none', name: 'Precipitación', type: 'bar',
+                x: x, y: D.rain, width: bw, customdata: xd, text: tips, textposition: 'none', name: 'Precipitación', type: 'bar',
                 marker: { color: '#2980b9' },
                 hovertemplate: '<b>%{customdata}</b><br>%{y:.2f} mm · %{text} vaciadas<extra>Precipitación</extra>',
-            }], mkLayout('mm'));
+            }], Object.assign(mkLayout('mm'), { yaxis: rainAxis('mm', D.rain, false) }));
         }
     }
 
