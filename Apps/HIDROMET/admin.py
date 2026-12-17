@@ -51,6 +51,7 @@ class HydroStationAdmin(ImportExportModelAdmin):
         'DateCreatedFormat',
     )
     search_fields = ('StationName', 'Description', 'WaterBodyName', 'MacAddress', 'SimPhone')
+    readonly_fields = ('RainResetId', 'RainResetSentAt')
     list_filter = ('Status', 'WaterBodyType', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')
     fieldsets = (
         ('General', {'fields': ('Owner', 'StationName', 'Description', 'Status')}),
@@ -61,8 +62,9 @@ class HydroStationAdmin(ImportExportModelAdmin):
             'description': 'Altura del flujo = tara − distancia medida por el sensor (montado arriba).',
         }),
         ('Dispositivo', {'fields': ('MacAddress', 'SimPhone', 'TimeSleep')}),
-        ('Pluviómetro', {'fields': ('RainMmPerTip',),
-                         'description': 'Precipitación = vaciadas (RA) × mm por vaciada.'}),
+        ('Pluviómetro', {'fields': ('RainMmPerTip', 'RainResetPending', 'RainResetId', 'RainResetSentAt'),
+                         'description': 'Precipitación = vaciadas × mm por vaciada. "Reiniciar contador": '
+                                        'se envía resetRain al equipo en su próximo mensaje y luego se desactiva.'}),
         ('Sensores', {'fields': ('HasTempHumidity', 'HasSolarRadiation', 'HasPrecipitation',
                                  'HasWindSpeed', 'HasWindDirection', 'HasWaterLevel', 'HasWaterPH', 'HasWaterTemp')}),
     )

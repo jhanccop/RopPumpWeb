@@ -1,3 +1,4 @@
+{% load hidromet_tags %}
 {# Formulario de estación compartido por hm_station_add / hm_station_update. Requiere: form, filled (bool) #}
 <form method="POST">{% csrf_token %}
 
@@ -200,6 +201,21 @@
       {% if form.RainMmPerTip.errors %}<p class="text-danger text-xs mb-1">{{ form.RainMmPerTip.errors.0 }}</p>{% endif %}
       <p class="text-xxs text-secondary mb-3">Pluviómetro de cubeta: precipitación = vaciadas × este valor (Ø130 mm, 4.3 ml → 0.324 mm).</p>
     </div>
+    {% if filled %}
+    <div class="col-12 col-sm-6">
+      <div class="form-check form-switch mb-1 d-flex align-items-center">
+        {{ form.RainResetPending }}<label class="form-check-label ms-3 mb-0">Reiniciar contador de vaciadas</label>
+      </div>
+      <p class="text-xxs text-secondary mb-1">Se envía al equipo (<code>resetRain</code>) en su próximo mensaje y luego se desactiva sola.</p>
+      {% with st=form.instance %}
+      {% if st.RainResetPending %}
+      <p class="text-xxs mb-3"><span class="badge bg-gradient-warning">Pendiente</span> resetRain = {{ st.RainResetId }} · se enviará con el próximo mensaje del equipo</p>
+      {% elif st.RainResetSentAt %}
+      <p class="text-xxs text-secondary mb-3"><span class="badge bg-gradient-success">Enviado</span> resetRain = {{ st.RainResetId }} · {{ st.RainResetSentAt|lima_date:"d/m/Y H:i" }}</p>
+      {% endif %}
+      {% endwith %}
+    </div>
+    {% endif %}
   </div>
 
   <div class="d-flex justify-content-between pt-3 mt-3 border-top">

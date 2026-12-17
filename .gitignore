@@ -1,2 +1,4 @@
 /db.sqlite3
 /secret.json
+/scripts/HIDROMET/google_credentials.json
+/scripts/HIDROMET/*.csv

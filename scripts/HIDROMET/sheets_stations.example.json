@@ -1,0 +1,14 @@
+{
+  "folder_id": "1OBNV3VMH7Kz2CyWq36JJ0tiltW-Ah4dT",
+  "stations": [
+    {
+      "mac": "3C:71:BF:F1:48:90",
+      "name": "RIO CARAL",
+      "timesleep": "30m",
+      "tare": 6.141,
+      "rain_mm_per_tip": 0.324,
+      "spreadsheet_id": null,
+      "worksheet": "Lecturas"
+    }
+  ]
+}

@@ -59,6 +59,7 @@ class HydroStation(models.Model):
     LevelWarning = models.FloatField('Nivel de alerta (m)', null=True, blank=True)
     LevelCritical = models.FloatField('Nivel crítico (m)', null=True, blank=True)
 
+
     # Available sensors
     HasTempHumidity = models.BooleanField('Sensor Temperatura y Humedad', default=True)
     HasSolarRadiation = models.BooleanField('Sensor Radiación Solar', default=False)
@@ -68,6 +69,15 @@ class HydroStation(models.Model):
         'Precipitación por vaciada (mm)', default=0.324,
         help_text='Lámina de agua equivalente a una vaciada del pluviómetro. Precipitación = vaciadas × este valor.'
     )
+    # Reinicio del contador de vaciadas: acción pendiente que el cliente MQTT envía (resetRain)
+    # en la respuesta de configuración al próximo mensaje del equipo, y luego desactiva.
+    RainResetPending = models.BooleanField(
+        'Reiniciar contador de vaciadas', default=False,
+        help_text='Se envía al equipo en su próximo mensaje y luego se desactiva sola.'
+    )
+    RainResetId = models.CharField('Identificador de reinicio', max_length=20, blank=True, null=True,
+                                   help_text='Valor de resetRain: AAAA-MM-DD-NN (fecha Lima y número del día).')
+    RainResetSentAt = models.DateTimeField('Reinicio enviado', null=True, blank=True)
     HasWindSpeed = models.BooleanField('Sensor Velocidad de Viento', default=False)
     HasWindDirection = models.BooleanField('Sensor Dirección de Viento', default=False)
     HasWaterLevel = models.BooleanField('Sensor Nivel de Agua', default=True)
@@ -109,6 +119,27 @@ class HydroStation(models.Model):
     def __str__(self):
         return self.StationName
 
+    def save(self, *args, **kwargs):
+        # Al activar el reinicio se genera un identificador nuevo (fecha Lima + número del día)
+        if self.RainResetPending:
+            was_pending = bool(self.pk and HydroStation.objects.filter(pk=self.pk, RainResetPending=True).exists())
+            if not was_pending:
+                self.RainResetId = self.next_rain_reset_id()
+                self.RainResetSentAt = None
+        super().save(*args, **kwargs)
+
+    def next_rain_reset_id(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo('America/Lima')).strftime('%Y-%m-%d')
+        seq = 1
+        if self.RainResetId and self.RainResetId.startswith(today + '-'):
+            try:
+                seq = int(self.RainResetId.rsplit('-', 1)[1]) + 1
+            except ValueError:
+                seq = 1
+        return f'{today}-{seq:02d}'
+
     def rain_mm(self, tips):
         """Precipitación (mm) a partir del número de vaciadas del pluviómetro."""
         if tips is None:
@@ -130,6 +161,7 @@ class HydroStation(models.Model):
         if self.LevelWarning is not None and level >= self.LevelWarning:
             return 'warning'
         return 'normal'
+
 
 
 class HydroReading(models.Model):

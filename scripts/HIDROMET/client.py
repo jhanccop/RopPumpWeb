@@ -207,6 +207,7 @@ _STATION_FIELDS = (
     "HasWaterLevel", "HasWaterPH", "HasWaterTemp",
     "LevelTare", "LevelWarning", "LevelCritical",
     "RainMmPerTip",
+    "RainResetPending", "RainResetId",
 )
 
 
@@ -231,7 +232,7 @@ def _get_station(mac):
 
 
 def _settings_payload(st):
-    return {
+    payload = {
         "status":        st["Status"] == "Active",
         "timesleep":     _timesleep_int(st["TimeSleep"]),
         "A_TH":          bool(st["HasTempHumidity"]),
@@ -244,6 +245,10 @@ def _settings_payload(st):
         "A_TW":          bool(st["HasWaterTemp"]),
         # Sin más campos: ver el límite de 256 B del firmware en el docstring.
     }
+    # Reinicio del contador de vaciadas pendiente (se envía una sola vez)
+    if st.get("RainResetPending") and st.get("RainResetId"):
+        payload["resetRain"] = st["RainResetId"]
+    return payload
 
 
 def _reply_topics(mac):
@@ -260,9 +265,22 @@ def _reply_topics(mac):
 def _reply(client, mac, st):
     """Publica la configuración registrada en settings/{MAC}."""
     payload = json.dumps(_settings_payload(st), separators=(",", ":"))
+    if len(payload.encode()) > 256:
+        print(f"[hm-reply] WARNING: configuración de {len(payload.encode())} B supera el límite de 256 B del firmware")
     for topic in _reply_topics(mac):
         info = client.publish(topic, payload, qos=1)
         print(f"[hm-reply] → {topic}  rc={info.rc}  {payload}")
+
+    # Reinicio del contador de vaciadas: acción pendiente de un solo uso. Ya enviado con esta
+    # respuesta → se desactiva (solo si sigue pendiente con el mismo identificador).
+    if st.get("RainResetPending") and st.get("RainResetId"):
+        db_exec(
+            '''UPDATE "hidromet_hydrostation"
+               SET "RainResetPending" = false, "RainResetSentAt" = %s
+               WHERE id = %s AND "RainResetPending" AND "RainResetId" = %s''',
+            (datetime.now(timezone.utc), st["id"], st["RainResetId"]),
+        )
+        print(f"[hm-reply] reinicio de contador enviado: resetRain={st['RainResetId']} (station={st['id']})")
     return payload
 
 
@@ -356,6 +374,7 @@ def _handle_data(client, data):
                 (n_interval, round(n_interval * mm_per_tip, 3), nxt[0]),
             )
             print(f"[hm-data] recalculada lectura siguiente id={nxt[0]}: {n_interval} vaciadas")
+
 
 
 def _rain_interval(counter, previous):

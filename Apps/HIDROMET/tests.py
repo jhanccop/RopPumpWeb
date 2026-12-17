@@ -327,6 +327,60 @@ class HidrometViewsTest(TestCase):
         self.assertIsNone(v['RainTipsInterval'])
         self.assertIsNone(v['Precipitation'])
 
+    def test_rain_reset_id_generation(self):
+        from zoneinfo import ZoneInfo
+        today = datetime.now(ZoneInfo('America/Lima')).strftime('%Y-%m-%d')
+        self.station.RainResetPending = True
+        self.station.save()
+        self.assertEqual(self.station.RainResetId, today + '-01')
+        self.station.save()                                  # sigue pendiente: mismo id
+        self.assertEqual(self.station.RainResetId, today + '-01')
+        # Enviado (lo desactiva el cliente) y se vuelve a pedir el mismo día → -02
+        HydroStation.objects.filter(pk=self.station.pk).update(RainResetPending=False)
+        self.station.refresh_from_db()
+        self.station.RainResetPending = True
+        self.station.save()
+        self.assertEqual(self.station.RainResetId, today + '-02')
+
+    def test_rain_reset_from_update_form(self):
+        resp = self._update_station(RainResetPending='on')
+        self.assertEqual(resp.status_code, 302)
+        self.station.refresh_from_db()
+        self.assertTrue(self.station.RainResetPending)
+        self.assertTrue(self.station.RainResetId)
+        html = self.client.get(reverse('hidromet:station_update', args=[self.station.pk])).content.decode()
+        self.assertIn('Pendiente', html)
+
+    def test_client_sends_reset_once(self):
+        import sys, json as _json, importlib
+        sys.path.insert(0, 'scripts/HIDROMET')
+        client = importlib.import_module('client')
+        st = {'id': 7, 'Status': 'Active', 'TimeSleep': '10m', 'HasTempHumidity': True, 'HasWindSpeed': True,
+              'HasWindDirection': False, 'HasSolarRadiation': False, 'HasPrecipitation': True,
+              'HasWaterLevel': False, 'HasWaterPH': False, 'HasWaterTemp': False,
+              'RainResetPending': True, 'RainResetId': '2026-12-15-01'}
+        sent, execs = [], []
+
+        class Info: rc = 0
+
+        class FakeMqtt:
+            def publish(self, topic, payload, qos=0):
+                sent.append(_json.loads(payload)); return Info()
+
+        orig = client.db_exec
+        client.db_exec = lambda sql, params=None: execs.append((sql, params))
+        try:
+            client._reply(FakeMqtt(), 'A8:42:E3:8F:49:EC', st)
+            self.assertEqual(sent[0]['resetRain'], '2026-12-15-01')
+            self.assertTrue(any('"RainResetPending" = false' in sql for sql, _ in execs))
+            # Sin reinicio pendiente: no se envía resetRain ni se actualiza nada
+            sent.clear(); execs.clear()
+            client._reply(FakeMqtt(), 'A8:42:E3:8F:49:EC', dict(st, RainResetPending=False))
+            self.assertNotIn('resetRain', sent[0])
+            self.assertEqual(execs, [])
+        finally:
+            client.db_exec = orig
+
     def test_public_pages_render_anonymous(self):
         self.client.logout()
         resp = self.client.get(reverse('hidromet:public'))
